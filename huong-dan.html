@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hướng dẫn cài đặt — Auto Tiên Nghịch</title>
-<meta name="description" content="Hướng dẫn cài Auto Tiên Nghịch từng bước trên iPhone (Safari) và máy tính (Chrome, Edge).">
+<meta name="description" content="Hướng dẫn cài Auto Tiên Nghịch từng bước trên iPhone (Safari), Android (Firefox, Edge) và máy tính (Chrome, Edge).">
 <meta property="og:title" content="Hướng dẫn cài đặt — Auto Tiên Nghịch">
-<meta property="og:description" content="Cài Auto Tiên Nghịch từng bước trên iPhone (Safari) và máy tính (Chrome, Edge).">
+<meta property="og:description" content="Cài Auto Tiên Nghịch từng bước trên iPhone (Safari), Android (Firefox, Edge) và máy tính (Chrome, Edge).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://autotiennghich.online/huong-dan.html">
 <meta property="og:locale" content="vi_VN">
@@ -30,7 +30,7 @@
   .sub { color:var(--dim); margin:0 0 18px; }
   .card { background:var(--card); border-radius:12px; padding:16px; margin:14px 0; }
   .tabs { display:flex; gap:8px; margin:14px 0 0; }
-  .tabs a { flex:1; text-align:center; padding:12px 8px; border-radius:10px; background:var(--card); color:var(--txt); text-decoration:none; font-weight:600; border:1px solid transparent; }
+  .tabs a { flex:1; text-align:center; padding:12px 4px; font-size:15px; border-radius:10px; background:var(--card); color:var(--txt); text-decoration:none; font-weight:600; border:1px solid transparent; }
   .tabs a:hover, .tabs a:focus { border-color:var(--acc); }
   .btn { display:inline-block; background:var(--acc); color:#1e1e2e; font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; }
   .dl { margin:10px 0 4px; } .meta { color:var(--dim); font-size:14px; }
@@ -44,18 +44,18 @@
 <script src="site-header.js"></script>
 <main>
   <h1>📖 Hướng dẫn cài đặt</h1>
-  <p class="sub">Công cụ tự động làm nhiệm vụ trong game Tiên Nghịch, dùng được trên iPhone và máy tính. Chọn thiết bị của bạn ở dưới và làm theo từng bước.</p>
+  <p class="sub">Công cụ tự động làm nhiệm vụ trong game Tiên Nghịch, dùng được trên iPhone, Android và máy tính. Chọn thiết bị của bạn ở dưới và làm theo từng bước.</p>
 
   <div class="card">
     <h2>📋 Chuẩn bị</h2>
     <ul>
       <li><b>Key bản quyền</b> dạng <code>TN-XXXXX-XXXXX-XXXXX-XXXXX</code>. Người bán gửi cho bạn sau khi thanh toán.</li>
       <li>Một <b>tài khoản game Tiên Nghịch</b> đã có nhân vật.</li>
-      <li>Đang dùng <b>iPhone (Safari)</b> hoặc <b>máy tính (Chrome hoặc Edge)</b>.</li>
+      <li>Đang dùng <b>iPhone (Safari)</b>, <b>Android (Firefox hoặc Edge)</b> hoặc <b>máy tính (Chrome hoặc Edge)</b>.</li>
     </ul>
   </div>
 
-  <nav class="tabs"><a href="#pc">💻 Máy tính (PC)</a><a href="#iphone">📱 iPhone</a></nav>
+  <nav class="tabs"><a href="#pc">💻 Máy tính</a><a href="#iphone">📱 iPhone</a><a href="#android">🤖 Android</a></nav>
 
   <section class="card" id="pc">
     <h2>💻 Cài trên máy tính (Chrome hoặc Edge)</h2>
@@ -111,10 +111,49 @@
     <div class="note"><b>Quan trọng:</b> khi Auto đang chạy, hãy giữ iPhone <b>không khóa màn hình</b> và để Safari ở phía trước. Safari tự dừng khi màn hình khóa, nên Auto cũng dừng theo. Muốn chạy lâu: vào <i>Cài đặt → Màn hình &amp; Độ sáng → Tự động khóa → Không bao giờ</i> và cắm sạc.</div>
   </section>
 
+  <section class="card" id="android">
+    <h2>🤖 Cài trên Android (Firefox hoặc Edge)</h2>
+    <p class="meta">Làm một lần khoảng 10 phút. <b>Chrome và trình duyệt có sẵn của máy không dùng được</b> vì không cho cài tiện ích. Bạn cần <b>Firefox</b> (khuyên dùng) hoặc <b>Microsoft Edge</b>, kèm một tiện ích miễn phí để chạy công cụ.</p>
+    <div class="note"><b>Mới:</b> Android mới được hỗ trợ. Nếu gặp lỗi, chụp màn hình gửi người bán để được hỗ trợ.</div>
+
+    <h3>Cách 1: Firefox (khuyên dùng)</h3>
+    <ol>
+      <li><b>Cài Firefox</b> từ Google Play (app của Mozilla, miễn phí).</li>
+      <li><b>Thêm tiện ích Violentmonkey</b> (miễn phí): mở Firefox, bấm nút <b>⋮</b> (menu) → <b>Add-ons (Tiện ích)</b> → tìm <b>Violentmonkey</b> → bấm dấu <b>+</b> để thêm. Hoặc mở thẳng trang của tiện ích:
+        <div class="dl"><a class="btn" href="https://addons.mozilla.org/firefox/addon/violentmonkey/" target="_blank" rel="noopener">⬇️ Mở Violentmonkey</a></div></li>
+      <li><b>Cài công cụ</b>: trong Firefox, bấm nút dưới đây. Violentmonkey sẽ hiện một trang cài đặt, bấm nút xác nhận cài đặt (<b>Confirm installation</b>).
+        <div class="dl"><a class="btn" href="https://api.autotiennghich.online/get/tien-nghich-auto.user.js">⚡ Cài Auto Tiên Nghịch</a></div>
+        <span class="meta">Nút không hoạt động? Dán địa chỉ này vào thanh địa chỉ của Firefox: <code>https://api.autotiennghich.online/get/tien-nghich-auto.user.js</code></span></li>
+      <li>Mở game tại <code>tiennghich.joyplay.vn/play</code> và đăng nhập nhân vật. Nút ⚡ sẽ hiện trên màn hình.</li>
+      <li>Chạm ⚡ → tab <b>⚙️ Cài đặt</b> → ô <b>Bản quyền</b> → dán key → <b>Kích hoạt</b>.</li>
+    </ol>
+
+    <h3>Cách 2: Microsoft Edge</h3>
+    <ol>
+      <li><b>Cài Microsoft Edge</b> từ Google Play (miễn phí).</li>
+      <li><b>Thêm tiện ích Tampermonkey</b> (miễn phí): mở Edge, bấm nút menu <b>≡</b> → <b>Tiện ích (Extensions)</b> → bấm <b>Lấy (Get)</b> cạnh Tampermonkey.</li>
+      <li><b>Cài công cụ</b>: bấm <b>≡</b> → <b>Tiện ích</b> → <b>Tampermonkey</b> → <b>Bảng tổng quan</b> (Dashboard). Trong trang mở ra, chọn thẻ <b>Các tiện ích</b> (Utilities), vuốt thanh thẻ sang ngang nếu chưa thấy. Ở mục <b>Cài từ URL</b>, dán địa chỉ dưới đây rồi bấm <b>Cài đặt</b>:
+        <div class="meta"><code>https://api.autotiennghich.online/get/tien-nghich-auto.user.js</code></div>
+        <span class="meta">Chạm giữ vào địa chỉ để sao chép. Nhớ đuôi là <b>.user.js</b> (chữ j, s), gõ sai đuôi sẽ báo "Không thể tải tập lệnh từ url".</span></li>
+      <li>Làm tiếp như Firefox: mở game, đăng nhập, chạm ⚡ → <b>⚙️ Cài đặt</b> → <b>Bản quyền</b> → dán key → <b>Kích hoạt</b>.</li>
+    </ol>
+
+    <h3>Cập nhật sau này</h3>
+    <p><b>Tính năng mới tự cập nhật</b>, bạn chỉ cần tải lại trang game. Khi bản mới ở trang <a href="/phien-ban.html">Lịch sử phiên bản</a> có nhãn <b>Android: làm mới script</b> (hoặc người bán báo có bản mới của ứng dụng), hãy làm mới script rồi tải lại trang game:</p>
+    <ul>
+      <li><b>Firefox:</b> bấm <b>⋮</b> → <b>Add-ons</b> → <b>Violentmonkey</b> → biểu tượng <b>⚙</b> → bấm nút làm mới <b>⟳</b>.</li>
+      <li><b>Edge:</b> bấm <b>≡</b> → <b>Tiện ích</b> → <b>Tampermonkey</b> → <b>Các tiện ích</b> → <b>Kiểm tra các cập nhật người dùng</b>.</li>
+    </ul>
+    <p class="meta">Hai tiện ích này cũng tự kiểm tra bản mới theo định kỳ.</p>
+    <div class="note"><b>Quan trọng:</b> khi Auto đang chạy, hãy để màn hình <b>sáng</b> và trình duyệt ở <b>phía trước</b>. Khóa màn hình hoặc chuyển sang app khác có thể làm game tạm dừng. Muốn chạy lâu: đặt thời gian tắt màn hình dài hơn và cắm sạc.</div>
+  </section>
+
   <section class="card">
     <h2>🔧 Gặp lỗi?</h2>
     <ul>
-      <li><b>Không thấy bảng điều khiển ⚡:</b> tải lại trang game. Trên máy tính, kiểm tra tiện ích đang bật ở trang <code>chrome://extensions</code>. Trên iPhone, kiểm tra <i>Cài đặt → Safari → Tiện ích mở rộng → Userscripts</i>: <code>tiennghich.joyplay.vn</code> và <b>Các trang web khác</b> đều phải là <b>Cho phép</b>.</li>
+      <li><b>Không thấy bảng điều khiển ⚡:</b> tải lại trang game. Trên máy tính, kiểm tra tiện ích đang bật ở trang <code>chrome://extensions</code>. Trên iPhone, kiểm tra <i>Cài đặt → Safari → Tiện ích mở rộng → Userscripts</i>: <code>tiennghich.joyplay.vn</code> và <b>Các trang web khác</b> đều phải là <b>Cho phép</b>. Trên Android, mở Violentmonkey (Firefox) hoặc Tampermonkey (Edge) và kiểm tra tiện ích đang bật, rồi tới danh sách script xem "Auto Tiên Nghịch Mobile" có đang bật không.</li>
+      <li><b>Android báo "Không thể tải tập lệnh từ url" hoặc không cài được:</b> kiểm tra địa chỉ đã gõ đúng và đuôi là <code>.user.js</code>. Cách chắc nhất là chạm giữ địa chỉ ở trên để sao chép rồi dán, đừng gõ tay.</li>
+      <li><b>Android mở Chrome hoặc trình duyệt có sẵn:</b> các trình duyệt này không cài được tiện ích. Hãy dùng Firefox hoặc Edge.</li>
       <li><b>Báo "không tải được tiện ích (mạng hoặc máy chủ)" ở góc dưới trang:</b> kiểm tra kết nối mạng rồi tải lại trang game. Lần đầu sau khi cài có thể chậm vài giây. Nếu vẫn báo, chụp màn hình gửi người bán.</li>
       <li><b>Báo key không dùng được hoặc "tài khoản khác":</b> mỗi key chỉ dùng cho một nhân vật game. Cần đổi nhân vật hoặc đổi máy thì nhắn cho người bán để đặt lại key.</li>
       <li><b>Vẫn không được:</b> chụp màn hình lỗi và gửi cho người bán.</li>
@@ -125,7 +164,8 @@
     <h2>ℹ️ Cần biết</h2>
     <ul>
       <li>Mỗi key gắn với <b>nhân vật game đầu tiên</b> kích hoạt, và dùng tối đa <b>2 thiết bị</b>. Mỗi lúc chỉ 1 thiết bị chạy được: kích hoạt thêm máy mới thì máy cũ sẽ dừng.</li>
-      <li>Một key dùng được trên cả iPhone và máy tính, mọi gói đều vậy.</li>
+      <li>Một key dùng được trên cả điện thoại (iPhone hoặc Android) và máy tính, mọi gói đều vậy.</li>
+      <li>Trên Android, <b>mỗi trình duyệt tính là một thiết bị</b>: dùng Firefox rồi thêm Edge trên cùng một điện thoại là 2 thiết bị. Chỉ cần cài một trình duyệt.</li>
       <li><b>Tab 🔁 Chạy nền</b> chạy các việc nhiều giờ (canh giữ Cực Âm Địa, Di Tích, đáp đố vui lúc 19h). Hạn mức chạy nền mỗi ngày theo gói: Dùng thử 30 phút, Standard 1 giờ, Pro 8 giờ, Max 20 giờ; chỉ tính lúc tính năng đang làm việc: lúc tạm dừng chờ Quét Nhanh không tính, và với Dùng thử, Pro, Max lúc nghỉ chờ từ 5 phút trở lên cũng không tính (xem <a href="/#hoi-dap">Hỏi đáp</a>). Đấu Tiên Nghịch và Di Tích Liên Server có công tắc ⏰ Tự bật để mỗi ngày tự chạy khi sự kiện mở. Tab này chỉ hiện khi bạn đã cập nhật bản mới nhất (xem trang <a href="/phien-ban.html">Lịch sử phiên bản</a>).</li>
       <li>Với gói có <b>Giữ game luôn kết nối</b> (Dùng thử, Pro, Max), trên máy tính game giữ kết nối khi bạn ẩn tab hoặc chuyển cửa sổ. Tab vẫn phải đang mở, đừng đóng nó. Nên làm thêm bước "Luôn giữ các trang web này hoạt động" ở mục cài trên máy tính để trình duyệt không cho tab game ngủ.</li>
       <li>Xóa dữ liệu trình duyệt sẽ bị tính là một thiết bị mới.</li>
@@ -143,7 +183,7 @@
     if (!rows.length) throw 0;
     var top = rows[0];
     document.getElementById('dl-btn').textContent = '⬇️ Tải về tiện ích cho máy tính (v' + top.ver + ')';
-    document.getElementById('dl-meta').textContent = 'Bản mới nhất: v' + top.ver + ' · ' + top.date + (top.re === 'Có' ? ' · iPhone: chạy lại phím tắt' : '');
+    document.getElementById('dl-meta').textContent = 'Bản mới nhất: v' + top.ver + ' · ' + top.date + (top.re === 'Có' ? ' · iPhone: chạy lại phím tắt · Android: làm mới script' : '');
   }).catch(function () { });
 })();
 </script>
