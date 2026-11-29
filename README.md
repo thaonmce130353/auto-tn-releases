@@ -18,10 +18,10 @@ The buyer-facing website of Auto Tiên Nghịch: sales page, install guide, vers
 
 | File | Role |
 |---|---|
-| `index.html` | Sales landing page: problems solved (`#van-de`), features (`#tinh-nang`), how to use (`#cach-dung`), updates (`#cap-nhat`, latest version read from `VERSIONS.md`), **prices** (`#bang-gia`: Trial / Standard / Pro / Max), contact (`#lien-he`: Zalo QR `zalo-qr.jpg`, Facebook), FAQ (`#hoi-dap`) |
+| `index.html` | Sales landing page: problems solved (`#van-de`), features (`#tinh-nang`), how to use (`#cach-dung`), updates (`#cap-nhat`, latest version read from `VERSIONS.md`), **prices** (`#bang-gia`: Trial / Standard / Pro / Max), contact (`#lien-he`: Zalo button and QR `zalo-qr.jpg`, Facebook; the Zalo link is the address inside the QR and is repeated in `site-header.js`), FAQ (`#hoi-dap`) |
 | `huong-dan.html` | Install guide for iPhone (Userscripts app + iOS Shortcut), Android (Firefox + Violentmonkey, one-tap install from the public link on the license API) and PC (unzip, Developer mode, Load unpacked; keep-sites-active tip for Edge/Chrome), with the latest PC download link |
 | `phien-ban.html` | Version history ("Lịch sử phiên bản"), rendered in the browser from `VERSIONS.md` |
-| `site-header.js` | Shared header/nav for every page (one source so the pages stay in sync) |
+| `site-header.js` | Shared header/nav for every page and the contact bar at the bottom of phone screens (one source so the pages stay in sync) |
 | `hud-iphone.webp`, `hud-pc.webp`, `og-image.png`, favicons | Images (social preview, HUD screenshots, icons) |
 | `_headers` | Cache headers for static assets (`index.html` always revalidated) |
 | `worker.mjs` | The only code: serves `/tn-extension-latest.zip`, `/tn-extension-<x.y.z>.zip` and `/VERSIONS.md` from the R2 bucket (binding `ZIPS`, GET/HEAD only, `no-cache`); everything else goes to the static assets |
