@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quyền riêng tư — Auto Tiên Nghịch</title>
+<meta name="description" content="Auto Tiên Nghịch lưu những dữ liệu nào, để làm gì, giữ bao lâu và cách yêu cầu xóa.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1e1e2e">
+<style>
+  :root { color-scheme: dark; --bg:#1e1e2e; --card:#27273a; --txt:#cdd6f4; --dim:#9399b2; --acc:#cba6f7; --ok:#a6e3a1; --warn:#f9e2af; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:24px; margin:8px 0 4px; } h2 { font-size:20px; color:var(--acc); margin:0 0 10px; }
+  .sub { color:var(--dim); margin:0 0 18px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin:14px 0; }
+  .card.latest { border:1px solid var(--acc); box-shadow:0 0 0 1px var(--acc),0 14px 40px rgba(203,166,247,.12); }
+  .head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin-bottom:6px; }
+  .head b { font-size:19px; } .head .date { color:var(--dim); font-size:14px; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:99px; background:var(--acc); color:#1e1e2e; }
+  .tag.up { background:#2b2a22; color:var(--warn); border:1px solid #4a4630; } .tag.no { background:#1f2b25; color:var(--ok); border:1px solid #2f4a3a; }
+  .note { margin:6px 0 0; } .how { margin:8px 0 0; color:var(--dim); font-size:14px; }
+  .btn { display:inline-block; background:var(--acc); color:#1e1e2e; font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; margin-top:12px; }
+  .meta { color:var(--dim); font-size:14px; } a { color:var(--acc); }
+  ul { padding-left:20px; margin:0; } li { margin:6px 0; }
+</style>
+</head>
+<body>
+<script src="site-header.js"></script>
+<main>
+  <h1>🔒 Quyền riêng tư</h1>
+  <p class="sub">Công cụ chỉ gửi lên máy chủ bản quyền những gì cần để kiểm tra key.</p>
+
+  <section class="card">
+    <h2>📦 Dữ liệu được lưu</h2>
+    <ul>
+      <li><b>Key bản quyền</b>, gói, ngày cấp và ngày hết hạn.</li>
+      <li><b>ID nhân vật game</b> kích hoạt key (để khóa key với nhân vật đó).</li>
+      <li><b>Thiết bị:</b> một mã ngẫu nhiên do công cụ tạo trong trình duyệt, loại máy và trình duyệt (ví dụ "iPhone Safari"), lần dùng đầu và gần nhất.</li>
+      <li><b>Lịch sử bản quyền:</b> kích hoạt, tải công cụ, bị từ chối… kèm địa chỉ IP và thời gian.</li>
+      <li><b>Thời gian chạy nền</b> đã dùng trong ngày.</li>
+      <li><b>Ghi chú của người bán</b> để biết key thuộc về ai (ví dụ tên bạn nhắn tin).</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>🙅 Không thu thập</h2>
+    <ul>
+      <li>Mật khẩu hay thông tin đăng nhập game: công cụ chạy trên phiên bạn đã đăng nhập, không hỏi mật khẩu.</li>
+      <li>Nhật ký hoạt động trong game: chỉ lưu trong trình duyệt của bạn.</li>
+      <li>Trang này không gắn công cụ theo dõi hay quảng cáo.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>🎯 Dùng để làm gì, ai xử lý</h2>
+    <p style="margin:0">Chỉ để cấp và kiểm tra bản quyền, chống dùng chung key và hỗ trợ bạn. Không bán hay chia sẻ cho bên quảng cáo. Máy chủ và trang web chạy trên <b>Cloudflare</b>, nên dữ liệu có thể được xử lý ngoài Việt Nam. Việc thanh toán và nhắn tin qua Zalo, Facebook, ngân hàng theo chính sách riêng của các dịch vụ đó.</p>
+  </section>
+
+  <section class="card">
+    <h2>🗓 Giữ bao lâu</h2>
+    <ul>
+      <li>Lịch sử bản quyền (có IP): <b>90 ngày</b>, sau đó tự xóa.</li>
+      <li>Key, ID nhân vật và thiết bị: đến khi key bị xóa.</li>
+      <li>Key dùng thử: ID nhân vật và mã thiết bị đã dùng thử được giữ lại sau khi xóa key, để mỗi người chỉ dùng thử một lần.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>✋ Quyền của bạn</h2>
+    <p style="margin:0">Bạn có thể hỏi người bán đang lưu gì về mình, yêu cầu sửa hoặc xóa. Nhắn <a href="https://zaloapp.com/qr/p/zqr8n3w6dsn1" target="_blank" rel="noopener">Zalo</a> hoặc <a href="https://www.facebook.com/auto.tien.nghich.online" target="_blank" rel="noopener">Facebook</a>. Xóa key thì công cụ ngừng dùng được. Khi kích hoạt key là bạn đồng ý với việc lưu dữ liệu nêu trên.</p>
+  </section>
+
+  <p class="meta">Xem thêm <a href="/hoan-tien.html">Chính sách hoàn tiền</a>.</p>
+</main>
+</body>
+</html>
