@@ -57,7 +57,8 @@
   var anchors = nav.querySelectorAll('a');
   function sync() {
     var idx = 0;
-    if (onGuide()) idx = 3;
+    if (/^\/(hoan-tien|rieng-tu)(\.html)?\/?$/.test(location.pathname)) idx = -1;
+    else if (onGuide()) idx = 3;
     else if (onVersions()) idx = 4;
     else {
       var f = document.getElementById('tinh-nang'), b = document.getElementById('bang-gia');
