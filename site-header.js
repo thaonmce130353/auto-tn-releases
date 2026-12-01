@@ -12,6 +12,7 @@
     ['/phien-ban.html', 'Lịch sử phiên bản', 'Phiên bản']
   ];
   // Contact links shown in the bar at the bottom of phone screens (same addresses as the contact panel in index.html).
+  var TRIAL_URL = '/#dung-thu';
   var ZALO_URL = 'https://zaloapp.com/qr/p/zqr8n3w6dsn1';
   var FACEBOOK_URL = 'https://www.facebook.com/auto.tien.nghich.online';
   var css = document.createElement('style');
@@ -49,8 +50,11 @@
   inner.append(brand, nav); h.appendChild(inner);
   document.body.insertBefore(h, document.body.firstChild);
   var bar = document.createElement('div'); bar.id = 'tn-contact-bar';
-  [[ZALO_URL, '🧪 Dùng thử qua Zalo', 'main'], [FACEBOOK_URL, 'Facebook', '']].forEach(function (c) {
-    var a = document.createElement('a'); a.href = c[0]; a.textContent = c[1]; a.className = c[2]; a.target = '_blank'; a.rel = 'noopener'; bar.appendChild(a);
+  // The trial button goes to the steps on the landing page first: the bot itself does not say what to send.
+  [[TRIAL_URL, '🧪 Dùng thử', 'main'], [ZALO_URL, 'Zalo', ''], [FACEBOOK_URL, 'Facebook', '']].forEach(function (c) {
+    var a = document.createElement('a'); a.href = c[0]; a.textContent = c[1]; a.className = c[2];
+    if (c[0] !== TRIAL_URL) { a.target = '_blank'; a.rel = 'noopener'; }
+    bar.appendChild(a);
   });
   document.body.appendChild(bar);
   // Highlight: the guide page, or on the landing page the section that is currently at the top (scroll spy).
