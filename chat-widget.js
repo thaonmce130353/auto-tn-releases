@@ -16,13 +16,14 @@
     other: 'Trợ lý đang bận. Bạn nhắn người bán giúp nhé:'
   };
   var LOG = 'tn-chat-log';
-  var turns = [], wasOpen = false;
+  var turns = [], wasOpen = false, wasBig = false;
   try {
     var saved = JSON.parse(sessionStorage.getItem(LOG));
     turns = saved.turns.filter(function (t) { return typeof t.q === 'string' && typeof t.a === 'string' && Array.isArray(t.sources); });
     wasOpen = saved.open === true;
+    wasBig = saved.big === true;
   } catch (e) {}
-  var busy = false;
+  var busy = false, current = null;   // current = the request being answered
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -43,6 +44,7 @@
     '#tn-chat .box{position:fixed;right:16px;bottom:16px;z-index:80;width:380px;height:560px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#1e1e2e;border:1px solid #45475a;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}',
     '#tn-chat [hidden]{display:none}',
     '#tn-chat header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #313244;font-weight:700}',
+    '#tn-chat header div{display:flex}',
     '#tn-chat header button{border:0;background:none;color:#cdd6f4;font-size:22px;min-width:40px;min-height:40px;cursor:pointer}',
     '#tn-chat .log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}',
     '#tn-chat .msg{max-width:90%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#27273a;align-self:flex-start}',
@@ -58,14 +60,24 @@
     '#tn-chat input{flex:1;min-width:0;background:#11111b;border:1px solid #45475a;border-radius:10px;color:#cdd6f4;padding:10px;font:16px system-ui,sans-serif}',
     '#tn-chat form button{border:0;border-radius:10px;padding:0 14px;font-weight:700;background:#cba6f7;color:#11111b;cursor:pointer}',
     '#tn-chat form button:disabled{opacity:.5}',
-    '@media(max-width:640px){#tn-chat .open{bottom:calc(76px + env(safe-area-inset-bottom))}#tn-chat .box{inset:0;width:auto;height:100dvh;max-height:none;border:0;border-radius:0}}'
+    '@media(min-width:641px){#tn-chat .box.big{width:min(760px,calc(100vw - 32px));height:calc(100vh - 32px)}}',
+    '@media(max-width:640px){#tn-chat header .size{display:none}#tn-chat .open{bottom:calc(76px + env(safe-area-inset-bottom))}#tn-chat .box{inset:0;width:auto;height:100dvh;max-height:none;border:0;border-radius:0}}'
   ].join(''));
 
   var root = el('div'); root.id = 'tn-chat';
   var open = el('button', 'open', '💬 Hỏi trợ lý AI'); open.type = 'button';
   var box = el('div', 'box'); box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Trợ lý AI');
   var head = el('header'); head.appendChild(el('span', '', '💬 Trợ lý AI'));
-  var close = el('button', '', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Đóng'); head.appendChild(close);
+  var size = el('button', 'size'); size.type = 'button';
+  var close = el('button', '', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Đóng');
+  var tools = el('div'); tools.append(size, close); head.appendChild(tools);
+  function setBig(on) {
+    box.classList.toggle('big', on);
+    size.textContent = on ? '⤡' : '⤢';
+    size.title = on ? 'Thu nhỏ' : 'Phóng to';
+    size.setAttribute('aria-label', size.title);
+  }
+  setBig(wasBig);
   var log = el('div', 'log'); log.setAttribute('aria-live', 'polite');
   var hint = el('div', 'hint', 'AI có thể trả lời sai. Đừng nhập key, mật khẩu hay thông tin cá nhân.');
   var form = el('form');
@@ -117,7 +129,7 @@
   }
 
   function save() {
-    try { sessionStorage.setItem(LOG, JSON.stringify({ turns: turns.slice(-10), open: !box.hidden })); } catch (e) {}
+    try { sessionStorage.setItem(LOG, JSON.stringify({ turns: turns.slice(-10), open: !box.hidden, big: box.classList.contains('big') })); } catch (e) {}
   }
   function phone() { return window.matchMedia('(max-width:640px)').matches; }   // the panel covers the whole screen there
   // "/huong-dan", "/huong-dan.html" and "/index.html" are the same pages as their short forms.
@@ -141,22 +153,37 @@
     });
   }
 
-  bubble('Chào bạn! Bạn muốn hỏi gì về Auto Tiên Nghịch?');
-  turns.forEach(function (t) {
-    bubble(t.q, true);
-    var m = bubble('');
-    rich(m, t.a);
-    addSources(m, t.sources);
-  });
-  if (!turns.length) SUGGEST.forEach(function (s) {
-    var b = el('button', 'sug', s); b.type = 'button';
-    b.onclick = function () { ask(s); };
-    log.appendChild(b);
-  });
+  function greet() {
+    bubble('Chào bạn! Bạn muốn hỏi gì về Auto Tiên Nghịch?');
+    turns.forEach(function (t) {
+      bubble(t.q, true);
+      var m = bubble('');
+      rich(m, t.a);
+      addSources(m, t.sources);
+    });
+    if (!turns.length) SUGGEST.forEach(function (s) {
+      var b = el('button', 'sug', s); b.type = 'button';
+      b.onclick = function () { ask(s); };
+      log.appendChild(b);
+    });
+  }
+  greet();
+  // Closing with × ends the conversation. (Hiding the panel after a link on phones does not.)
+  function reset() {
+    if (current) current.abort();
+    current = null;
+    busy = false; send.disabled = false;
+    turns = [];
+    input.value = '';
+    log.textContent = '';
+    greet();
+    save();
+  }
 
   async function ask(question) {
     if (busy || !question) return;
     busy = true; send.disabled = true;
+    var ctrl = current = new AbortController();
     log.querySelectorAll('.sug').forEach(function (b) { b.remove(); });
     bubble(question, true);
     var out = bubble('Đang trả lời…');
@@ -165,6 +192,7 @@
     try {
       var res = await fetch('/api/chat', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: question, history: history, model: model })
       });
@@ -176,6 +204,7 @@
       var reader = res.body.getReader(), dec = new TextDecoder(), buf = '', answer = '', sources = [], done = false;
       for (;;) {
         var r = await reader.read();
+        if (ctrl.signal.aborted) return;
         if (r.done) break;
         buf += dec.decode(r.value, { stream: true });
         var parts = buf.split('\n\n');
@@ -187,6 +216,7 @@
           if (o.done) done = true;
         });
       }
+      if (ctrl.signal.aborted) return;
       if (!done) { fail(out); return; }
       addSources(out, sources);
       turns.push({ q: question, a: answer, sources: sources });
@@ -195,7 +225,7 @@
     } catch (e) {
       fail(out);
     } finally {
-      busy = false; send.disabled = false;
+      if (current === ctrl) { busy = false; send.disabled = false; }   // a closed chat's request must not free a newer one
     }
   }
 
@@ -205,7 +235,8 @@
     save();
   }
   open.onclick = function () { show(true); };
-  close.onclick = function () { show(false); };
+  close.onclick = function () { show(false); reset(); };
+  size.onclick = function () { setBig(!box.classList.contains('big')); log.scrollTop = log.scrollHeight; save(); };
   form.onsubmit = function (e) {
     e.preventDefault();
     var v = input.value.trim();
