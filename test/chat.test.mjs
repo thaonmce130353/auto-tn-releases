@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { chat, reindex, sections, PAGES, LIMITS } from '../chat.mjs';
+
+const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
+
+test('the real pages give small sections with prices, and no scripts or mock-ups', () => {
+  const home = sections(page('index.html'));
+  const all = home.map((s) => s.title + '\n' + s.text).join('\n');
+  assert.match(all, /120\.000đ/);
+  assert.match(all, /Giá \| Miễn phí \| 50\.000đ/);
+  assert.doesNotMatch(all, /PRICE_PRO|<\w|Hình minh họa[\s\S]*QUÉT NHANH · 1 chạm/);
+  assert.ok(home.some((s) => s.anchor === 'bang-gia'));
+  for (const f of Object.values(FILES)) {
+    const list = sections(page(f));
+    assert.ok(list.length > 0 && list.length <= 60, f);
+    for (const s of list) assert.ok(s.text.length <= 1900, f);
+  }
+});
+
+const env = (over = {}) => {
+  const counts = {};
+  const db = { prepare: (sql) => ({ bind: (...a) => ({
+    run: async () => {},
+    first: async () => (sql.startsWith('SELECT') ? { v: 'salt' } : { n: (counts[a[1]] = (counts[a[1]] || 0) + 1) }),
+  }) }) };
+  const upstream = () => new Response('data: {"choices":[{"delta":{"reasoning_content":"x"}}]}\n\ndata: {"choices":[{"delta":{"content":"Xin "}}]}\n\ndata: {"response":"chào"}\n\ndata: [DONE]\n\n').body;
+  return {
+    counts,
+    DB: db,
+    AI: { run: async (m, i) => (i.text ? { data: i.text.map(() => [0.1]) } : upstream()) },
+    VEC: { query: async () => ({ matches: [{ metadata: { text: 'Pro 120k', title: 'Giá', url: '/#bang-gia' } }] }), upsert: async () => {}, deleteByIds: async () => {} },
+    ...over,
+  };
+};
+const ask = (e, body, headers = {}) => chat(new Request('https://x/api/chat', { method: 'POST', headers, body: JSON.stringify(body) }), e, { waitUntil: () => {} });
+
+test('streams the answer and its sources, without reasoning text', async () => {
+  const r = await ask(env(), { question: 'Giá bao nhiêu?' });
+  assert.equal(r.status, 200);
+  const events = (await r.text()).trim().split('\n\n').map((l) => JSON.parse(l.slice(6)));
+  assert.deepEqual(events, [{ sources: [{ url: '/#bang-gia', title: 'Giá' }] }, { t: 'Xin ' }, { t: 'chào' }, { done: true }]);
+});
+
+test('rejects bad input, other origins and over-limit visitors before calling the model', async () => {
+  const never = { run: async () => { throw new Error('must not run'); } };
+  assert.equal((await ask(env({ AI: never }), { question: '' })).status, 400);
+  assert.equal((await ask(env({ AI: never }), { question: 'a'.repeat(LIMITS.question + 1) })).status, 400);
+  assert.equal((await ask(env({ AI: never }), { question: 'hi' }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await ask(env({ AI: never, CHAT_RL: { limit: async () => ({ success: false }) } }), { question: 'hi' })).status, 429);
+  const e = env();
+  for (let i = 0; i < LIMITS.perVisitor; i++) assert.equal((await ask(e, { question: 'hi' })).status, 200);
+  const r = await ask(e, { question: 'hi' });
+  assert.deepEqual([r.status, await r.json()], [429, { error: 'visitor' }]);
+  assert.equal(e.counts['*'], LIMITS.perVisitor);   // a blocked visitor does not use up the site's allowance
+});
+
+test('a model error is a clean 503; an empty index starts indexing', async () => {
+  const quota = env({ AI: { run: async () => { throw new Error('4006: daily free allocation used up'); } } });
+  assert.equal((await ask(quota, { question: 'hi' })).status, 503);
+  let started = null;
+  const empty = env({ VEC: { query: async () => ({ matches: [] }) }, ASSETS: { fetch: async () => new Response('', { status: 500 }) } });
+  const r = await chat(new Request('https://x/api/chat', { method: 'POST', body: '{"question":"hi"}' }), empty, { waitUntil: (p) => { started = p; } });
+  assert.deepEqual(await r.json(), { error: 'indexing' });
+  await started;
+});
+
+test('reindex writes every page and removes leftover ids', async () => {
+  const written = [], removed = [];
+  const e = env({
+    ASSETS: { fetch: async (r) => new Response(page(FILES[new URL(r.url).pathname])) },
+    VEC: { upsert: async (v) => written.push(...v), deleteByIds: async (ids) => removed.push(...ids) },
+  });
+  const n = await reindex(e);
+  assert.equal(written.length, n);
+  for (const [key] of PAGES) assert.ok(written.some((v) => v.id === key + '#0') && removed.includes(key + '#59'), key);
+  for (const v of written) assert.ok(new TextEncoder().encode(JSON.stringify(v.metadata)).length < 10240);
+});

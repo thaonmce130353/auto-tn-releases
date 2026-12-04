@@ -3,6 +3,7 @@
 .assetsignore
 wrangler.jsonc
 worker.mjs
+chat.mjs
 test
 README.md
 VERSIONS.md
