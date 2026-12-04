@@ -1,5 +1,5 @@
 // Chat panel of the AI assistant. Loaded by site-header.js only in test mode (?chat=1, or ?chat=gemma to try the other model).
-// The conversation lives in this page's memory only and is gone on reload. Model output is inserted as text, never as HTML.
+// The conversation is kept in this browser tab only (sessionStorage), so it survives opening a linked page. Model output is inserted as text, never as HTML.
 (function () {
   if (document.getElementById('tn-chat')) return;
   var model = null;
@@ -15,7 +15,13 @@
     indexing: 'Trợ lý đang chuẩn bị dữ liệu, thử lại sau một phút nhé.',
     other: 'Trợ lý đang bận. Bạn nhắn người bán giúp nhé:'
   };
-  var history = [];
+  var LOG = 'tn-chat-log';
+  var turns = [], wasOpen = false;
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(LOG));
+    turns = saved.turns.filter(function (t) { return typeof t.q === 'string' && typeof t.a === 'string' && Array.isArray(t.sources); });
+    wasOpen = saved.open === true;
+  } catch (e) {}
   var busy = false;
 
   function el(tag, cls, text) {
@@ -41,6 +47,10 @@
     '#tn-chat .log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}',
     '#tn-chat .msg{max-width:90%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#27273a;align-self:flex-start}',
     '#tn-chat .msg.me{background:#45475a;align-self:flex-end}',
+    '#tn-chat .msg p,#tn-chat .msg ul,#tn-chat .msg ol{margin:0 0 8px}',
+    '#tn-chat .msg ul,#tn-chat .msg ol{padding-left:20px;white-space:normal}',
+    '#tn-chat .msg li{margin:0 0 4px}',
+    '#tn-chat .msg>:last-child{margin-bottom:0}',
     '#tn-chat .msg a{color:#cba6f7;display:inline-block;margin:6px 12px 0 0}',
     '#tn-chat .sug{border:1px solid #45475a;background:none;color:#cdd6f4;border-radius:10px;padding:8px 12px;text-align:left;font:inherit;cursor:pointer}',
     '#tn-chat .hint{font-size:12px;color:#9399b2;padding:0 14px 6px}',
@@ -67,6 +77,34 @@
   document.head.appendChild(css);
   document.body.appendChild(root);
 
+  // The only formatting understood: "- " list lines and **bold**. Everything goes in as text nodes.
+  function rich(target, text) {
+    target.textContent = '';
+    var list = null;
+    text.split('\n').forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) { list = null; return; }
+      var item = /^(?:[-*•]|\d+\.)\s+/.exec(line);
+      var node;
+      if (item) {
+        var tag = /\d/.test(item[0]) ? 'ol' : 'ul';
+        if (!list || list.tagName.toLowerCase() !== tag) {
+          list = el(tag);
+          if (tag === 'ol') list.start = parseInt(item[0], 10);
+          target.appendChild(list);
+        }
+        node = list.appendChild(el('li'));
+        line = line.slice(item[0].length);
+      } else {
+        list = null;
+        node = target.appendChild(el('p'));
+        line = line.replace(/^#+\s*/, '');
+      }
+      line.split(/\*\*(.+?)\*\*/).forEach(function (part, i) {
+        if (part) node.appendChild(i % 2 ? el('strong', '', part) : document.createTextNode(part));
+      });
+    });
+  }
   function bubble(text, mine) {
     var m = el('div', mine ? 'msg me' : 'msg', text);
     log.appendChild(m);
@@ -78,8 +116,39 @@
     if (code !== 'busy' && code !== 'indexing') target.append(el('br'), link(ZALO, 'Zalo'), link(FACEBOOK, 'Facebook'));
   }
 
+  function save() {
+    try { sessionStorage.setItem(LOG, JSON.stringify({ turns: turns.slice(-10), open: !box.hidden })); } catch (e) {}
+  }
+  function phone() { return window.matchMedia('(max-width:640px)').matches; }   // the panel covers the whole screen there
+  // "/huong-dan", "/huong-dan.html" and "/index.html" are the same pages as their short forms.
+  function page(path) { return path.replace(/(index)?\.html$/, '').replace(/(.)\/$/, '$1'); }
+  function follow(e, url) {
+    var to = new URL(url, location.href);
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (to.hash && page(to.pathname) === page(location.pathname)) {   // already on that page: just scroll, no reload
+      e.preventDefault();
+      if (phone()) show(false);
+      if (location.hash === to.hash) location.hash = '';
+      location.hash = to.hash;
+    } else if (phone()) show(false);   // so the next page is not hidden behind the chat
+  }
+  function addSources(target, sources) {
+    sources.forEach(function (s) {
+      if (!/^\/(?!\/)/.test(s.url)) return;
+      var a = link(s.url, 'Xem thêm: ' + s.title + ' →');
+      a.onclick = function (e) { follow(e, s.url); };
+      target.appendChild(a);
+    });
+  }
+
   bubble('Chào bạn! Bạn muốn hỏi gì về Auto Tiên Nghịch?');
-  SUGGEST.forEach(function (s) {
+  turns.forEach(function (t) {
+    bubble(t.q, true);
+    var m = bubble('');
+    rich(m, t.a);
+    addSources(m, t.sources);
+  });
+  if (!turns.length) SUGGEST.forEach(function (s) {
     var b = el('button', 'sug', s); b.type = 'button';
     b.onclick = function () { ask(s); };
     log.appendChild(b);
@@ -91,6 +160,8 @@
     log.querySelectorAll('.sug').forEach(function (b) { b.remove(); });
     bubble(question, true);
     var out = bubble('Đang trả lời…');
+    var history = [];
+    turns.slice(-2).forEach(function (t) { history.push({ role: 'user', content: t.q }, { role: 'assistant', content: t.a }); });
     try {
       var res = await fetch('/api/chat', {
         method: 'POST',
@@ -112,16 +183,14 @@
         parts.forEach(function (p) {
           var o = JSON.parse(p.slice(6));
           if (o.sources) sources = o.sources;
-          if (o.t) { answer += o.t; out.textContent = answer; log.scrollTop = log.scrollHeight; }
+          if (o.t) { answer += o.t; rich(out, answer); log.scrollTop = log.scrollHeight; }
           if (o.done) done = true;
         });
       }
       if (!done) { fail(out); return; }
-      if (sources.length) out.appendChild(el('br'));
-      sources.forEach(function (s) {
-        if (/^\/(?!\/)/.test(s.url)) out.appendChild(link(s.url, '→ ' + s.title));
-      });
-      history = history.concat({ role: 'user', content: question }, { role: 'assistant', content: answer }).slice(-4);
+      addSources(out, sources);
+      turns.push({ q: question, a: answer, sources: sources });
+      save();
       log.scrollTop = log.scrollHeight;
     } catch (e) {
       fail(out);
@@ -132,7 +201,8 @@
 
   function show(on) {
     box.hidden = !on; open.hidden = on;
-    if (on) input.focus();
+    if (on) { input.focus(); log.scrollTop = log.scrollHeight; }
+    save();
   }
   open.onclick = function () { show(true); };
   close.onclick = function () { show(false); };
@@ -143,4 +213,5 @@
     input.value = '';
     ask(v);
   };
+  if (wasOpen && !phone()) { box.hidden = false; open.hidden = true; log.scrollTop = log.scrollHeight; }
 })();
