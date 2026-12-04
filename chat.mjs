@@ -143,6 +143,11 @@ export async function daily(env) {
 const utcDay = () => new Date().toISOString().slice(0, 10);   // same reset moment as the Workers AI free allocation
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+async function count(env, day, who) {
+  const row = await env.DB.prepare('SELECT n FROM usage WHERE day = ? AND who = ?').bind(day, who).first();
+  return row ? row.n : 0;
+}
+
 async function bump(env, day, who) {
   const row = await env.DB.prepare('INSERT INTO usage (day, who, n) VALUES (?, ?, 1) ON CONFLICT (day, who) DO UPDATE SET n = n + 1 RETURNING n').bind(day, who).first();
   return row.n;
@@ -157,6 +162,9 @@ async function overLimit(env, request) {
   await env.DB.prepare('INSERT OR IGNORE INTO salt (day, v) VALUES (?, ?)').bind(day, crypto.randomUUID()).run();
   const { v } = await env.DB.prepare('SELECT v FROM salt WHERE day = ?').bind(day).first();
   const who = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v + ip))).slice(0, 32);
+  // Read before writing: once a limit is reached nothing more is written (D1 write allowance is shared account-wide).
+  if ((await count(env, day, who)) >= LIMITS.perVisitor) return 'visitor';
+  if ((await count(env, day, '*')) >= LIMITS.perSite) return 'site';
   if ((await bump(env, day, who)) > LIMITS.perVisitor) return 'visitor';
   if ((await bump(env, day, '*')) > LIMITS.perSite) return 'site';
   return null;

@@ -75,14 +75,12 @@
     for (var i = 0; i < anchors.length; i++) anchors[i].className = (anchors[i].getAttribute('data-home') ? 'home ' : '') + (i === idx ? 'on' : '');
   }
   window.tnNavSync = sync;
-  // AI assistant, test mode only for now: open any page with ?chat=1 (or ?chat=gemma); it stays on for this browser tab.
+  // AI assistant on every page. ?chat=gemma tries the second model; the choice lasts for this browser tab.
   try {
     var m = /[?&]chat=(\w+)/.exec(location.search);
     if (m) sessionStorage.setItem('tn-chat', m[1]);
-    if (sessionStorage.getItem('tn-chat')) {
-      var s = document.createElement('script'); s.src = '/chat-widget.js'; document.body.appendChild(s);
-    }
   } catch (e) {}
+  var chat = document.createElement('script'); chat.src = '/chat-widget.js'; document.body.appendChild(chat);
   window.addEventListener('scroll', sync, { passive: true });
   window.addEventListener('hashchange', sync);
   window.addEventListener('load', sync);

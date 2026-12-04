@@ -24,7 +24,11 @@ const env = (over = {}) => {
   const counts = {};
   const db = { prepare: (sql) => ({ bind: (...a) => ({
     run: async () => {},
-    first: async () => (sql.startsWith('SELECT') ? { v: 'salt' } : { n: (counts[a[1]] = (counts[a[1]] || 0) + 1) }),
+    first: async () => {
+      if (sql.includes('FROM salt')) return { v: 'salt' };
+      if (sql.startsWith('SELECT')) return counts[a[1]] ? { n: counts[a[1]] } : null;
+      return { n: (counts[a[1]] = (counts[a[1]] || 0) + 1) };
+    },
   }) }) };
   const upstream = () => new Response('data: {"choices":[{"delta":{"reasoning_content":"x"}}]}\n\ndata: {"choices":[{"delta":{"content":"Xin "}}]}\n\ndata: {"response":"chào"}\n\ndata: [DONE]\n\n').body;
   return {
@@ -60,6 +64,11 @@ test('rejects bad input, other origins and over-limit visitors before calling th
   const r = await ask(e, { question: 'hi' });
   assert.deepEqual([r.status, await r.json()], [429, { error: 'visitor' }]);
   assert.equal(e.counts['*'], LIMITS.perVisitor);   // a blocked visitor does not use up the site's allowance
+  assert.deepEqual(Object.values(e.counts), [LIMITS.perVisitor, LIMITS.perVisitor]);   // and writes nothing more
+  e.counts['*'] = LIMITS.perSite;
+  for (const k of Object.keys(e.counts)) if (k !== '*') delete e.counts[k];
+  assert.deepEqual(await (await ask(e, { question: 'hi' })).json(), { error: 'site' });
+  assert.deepEqual(e.counts, { '*': LIMITS.perSite });
 });
 
 test('a model error is a clean 503; an empty index starts indexing', async () => {
