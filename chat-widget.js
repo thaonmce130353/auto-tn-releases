@@ -146,6 +146,14 @@
       location.hash = to.hash;
     } else if (phone()) show(false);   // so the next page is not hidden behind the chat
   }
+  // The model ends an answer with the number of the section it used, e.g. "[2]". No number, no link.
+  var MARK = /\s*\[+\s*(?:tài liệu\s*)?(\d)\s*\]+/gi;
+  function visible(text) { return text.replace(MARK, '').replace(/\s*\[+[^\]\n]{0,12}$/, ''); }   // also hides a half-arrived number
+  function used(text, sources) {
+    var m = new RegExp(MARK.source, 'i').exec(text);
+    var s = m && sources[m[1] - 1];
+    return s ? [s] : [];
+  }
   function addSources(target, sources) {
     sources.forEach(function (s) {
       if (!/^\/(?!\/)/.test(s.url)) return;
@@ -218,12 +226,14 @@
         parts.forEach(function (p) {
           var o = JSON.parse(p.slice(6));
           if (o.sources) sources = o.sources;
-          if (o.t) { answer += o.t; rich(out, answer); log.scrollTop = log.scrollHeight; }
+          if (o.t) { answer += o.t; rich(out, visible(answer)); log.scrollTop = log.scrollHeight; }
           if (o.done) done = true;
         });
       }
       if (!done) { fail(out); return; }
-      if (answer.indexOf(REFUSAL) >= 0) sources = [];
+      sources = answer.indexOf(REFUSAL) >= 0 ? [] : used(answer, sources);
+      answer = answer.replace(MARK, '').trim();
+      rich(out, answer);
       addSources(out, sources);
       turns.push({ q: question, a: answer, sources: sources });
       save();
