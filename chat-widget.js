@@ -1,4 +1,4 @@
-// Chat panel of the AI assistant. Loaded by site-header.js only in test mode (?chat=1, or ?chat=gemma to try the other model).
+// Chat panel of the AI assistant, loaded on every page by site-header.js (?chat=gemma tries the other model).
 // The conversation is kept in this browser tab only (sessionStorage), so it survives opening a linked page. Model output is inserted as text, never as HTML.
 (function () {
   if (document.getElementById('tn-chat')) return;

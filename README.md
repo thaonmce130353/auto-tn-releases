@@ -25,7 +25,7 @@ The buyer-facing website of Auto Tiên Nghịch: sales page, install guide, vers
 | `site-header.js` | Shared header/nav for every page and the contact bar at the bottom of phone screens (one source so the pages stay in sync) |
 | `zalo-bot-qr.png`, `hud-iphone.webp`, `hud-pc.webp`, `og-image.png`, favicons | Images (social preview, HUD screenshots, icons) |
 | `chat.mjs` | AI assistant behind `POST /api/chat`: answers in Vietnamese from the text of the four content pages (Workers AI + Vectorize index `tn-site`), re-indexed daily at 03:00 Vietnam time. Stores no questions or answers; D1 `tn-chat` only counts questions per day (hashed IP): 20 per visitor, 300 for the site, 5 per minute. `POST /api/reindex` with header `x-reindex-key` refreshes at once (only when the `REINDEX_KEY` secret is set) |
-| `chat-widget.js` | Chat panel. Test mode only for now: open a page with `?chat=1` (or `?chat=gemma` for the second model) |
+| `chat-widget.js` | Chat panel, shown on every page. `?chat=gemma` tries the second model in that browser tab |
 | `_headers` | Cache headers for static assets (`index.html` always revalidated) |
 | `worker.mjs` | The Worker entry: serves `/tn-extension-latest.zip`, `/tn-extension-<x.y.z>.zip` and `/VERSIONS.md` from the R2 bucket (binding `ZIPS`, GET/HEAD only, `no-cache`); everything else goes to the static assets |
 | `wrangler.jsonc` | Worker config: assets = repo root, `run_worker_first` only for the zip, `VERSIONS.md` and `/api/*` paths, R2 bucket `auto-tn-zips`, custom domains `autotiennghich.online` + `www`, empty `previews` block (required, keeps PR previews away from production data) |
