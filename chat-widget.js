@@ -41,6 +41,10 @@
     '#tn-chat .log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}',
     '#tn-chat .msg{max-width:90%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#27273a;align-self:flex-start}',
     '#tn-chat .msg.me{background:#45475a;align-self:flex-end}',
+    '#tn-chat .msg p,#tn-chat .msg ul,#tn-chat .msg ol{margin:0 0 8px}',
+    '#tn-chat .msg ul,#tn-chat .msg ol{padding-left:20px;white-space:normal}',
+    '#tn-chat .msg li{margin:0 0 4px}',
+    '#tn-chat .msg>:last-child{margin-bottom:0}',
     '#tn-chat .msg a{color:#cba6f7;display:inline-block;margin:6px 12px 0 0}',
     '#tn-chat .sug{border:1px solid #45475a;background:none;color:#cdd6f4;border-radius:10px;padding:8px 12px;text-align:left;font:inherit;cursor:pointer}',
     '#tn-chat .hint{font-size:12px;color:#9399b2;padding:0 14px 6px}',
@@ -67,6 +71,34 @@
   document.head.appendChild(css);
   document.body.appendChild(root);
 
+  // The only formatting understood: "- " list lines and **bold**. Everything goes in as text nodes.
+  function rich(target, text) {
+    target.textContent = '';
+    var list = null;
+    text.split('\n').forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) { list = null; return; }
+      var item = /^(?:[-*•]|\d+\.)\s+/.exec(line);
+      var node;
+      if (item) {
+        var tag = /\d/.test(item[0]) ? 'ol' : 'ul';
+        if (!list || list.tagName.toLowerCase() !== tag) {
+          list = el(tag);
+          if (tag === 'ol') list.start = parseInt(item[0], 10);
+          target.appendChild(list);
+        }
+        node = list.appendChild(el('li'));
+        line = line.slice(item[0].length);
+      } else {
+        list = null;
+        node = target.appendChild(el('p'));
+        line = line.replace(/^#+\s*/, '');
+      }
+      line.split(/\*\*(.+?)\*\*/).forEach(function (part, i) {
+        if (part) node.appendChild(i % 2 ? el('strong', '', part) : document.createTextNode(part));
+      });
+    });
+  }
   function bubble(text, mine) {
     var m = el('div', mine ? 'msg me' : 'msg', text);
     log.appendChild(m);
@@ -112,14 +144,13 @@
         parts.forEach(function (p) {
           var o = JSON.parse(p.slice(6));
           if (o.sources) sources = o.sources;
-          if (o.t) { answer += o.t; out.textContent = answer; log.scrollTop = log.scrollHeight; }
+          if (o.t) { answer += o.t; rich(out, answer); log.scrollTop = log.scrollHeight; }
           if (o.done) done = true;
         });
       }
       if (!done) { fail(out); return; }
-      if (sources.length) out.appendChild(el('br'));
       sources.forEach(function (s) {
-        if (/^\/(?!\/)/.test(s.url)) out.appendChild(link(s.url, '→ ' + s.title));
+        if (/^\/(?!\/)/.test(s.url)) out.appendChild(link(s.url, 'Xem thêm: ' + s.title + ' →'));
       });
       history = history.concat({ role: 'user', content: question }, { role: 'assistant', content: answer }).slice(-4);
       log.scrollTop = log.scrollHeight;
