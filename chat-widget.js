@@ -16,6 +16,8 @@
     other: 'Trợ lý đang bận. Bạn nhắn người bán giúp nhé:'
   };
   var LOG = 'tn-chat-log';
+  var REFUSAL = 'Mình chỉ hỗ trợ câu hỏi về Auto Tiên Nghịch';   // start of REFUSAL in chat.mjs
+  var WAIT = 30000;   // give up when nothing arrives for this long
   var turns = [], wasOpen = false, wasBig = false;
   try {
     var saved = JSON.parse(sessionStorage.getItem(LOG));
@@ -184,6 +186,9 @@
     if (busy || !question) return;
     busy = true; send.disabled = true;
     var ctrl = current = new AbortController();
+    var timer;
+    function wait() { clearTimeout(timer); timer = setTimeout(function () { ctrl.abort(); }, WAIT); }
+    wait();
     log.querySelectorAll('.sug').forEach(function (b) { b.remove(); });
     bubble(question, true);
     var out = bubble('Đang trả lời…');
@@ -204,8 +209,9 @@
       var reader = res.body.getReader(), dec = new TextDecoder(), buf = '', answer = '', sources = [], done = false;
       for (;;) {
         var r = await reader.read();
-        if (ctrl.signal.aborted) return;
+        if (ctrl.signal.aborted) break;
         if (r.done) break;
+        wait();
         buf += dec.decode(r.value, { stream: true });
         var parts = buf.split('\n\n');
         buf = parts.pop();
@@ -216,8 +222,8 @@
           if (o.done) done = true;
         });
       }
-      if (ctrl.signal.aborted) return;
       if (!done) { fail(out); return; }
+      if (answer.indexOf(REFUSAL) >= 0) sources = [];
       addSources(out, sources);
       turns.push({ q: question, a: answer, sources: sources });
       save();
@@ -225,6 +231,7 @@
     } catch (e) {
       fail(out);
     } finally {
+      clearTimeout(timer);
       if (current === ctrl) { busy = false; send.disabled = false; }   // a closed chat's request must not free a newer one
     }
   }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { chat, reindex, sections, PAGES, LIMITS } from '../chat.mjs';
+import { chat, reindex, sections, PAGES, LIMITS, REFUSAL } from '../chat.mjs';
 
 const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
@@ -36,6 +36,11 @@ const env = (over = {}) => {
   };
 };
 const ask = (e, body, headers = {}) => chat(new Request('https://x/api/chat', { method: 'POST', headers, body: JSON.stringify(body) }), e, { waitUntil: () => {} });
+
+test('the widget recognises the refusal sentence the model is told to use', () => {
+  const start = page('chat-widget.js').match(/var REFUSAL = '([^']+)'/)[1];
+  assert.ok(REFUSAL.startsWith(start));
+});
 
 test('streams the answer and its sources, without reasoning text', async () => {
   const r = await ask(env(), { question: 'Giá bao nhiêu?' });
