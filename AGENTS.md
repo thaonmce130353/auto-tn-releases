@@ -12,7 +12,7 @@ Public buyer website of Auto Tiên Nghịch (`https://autotiennghich.online`): s
 
 ## Validation
 
-`node --test test/worker.test.mjs` must pass.
+`node --test test/*.test.mjs` must pass.
 
 ## Git flow
 

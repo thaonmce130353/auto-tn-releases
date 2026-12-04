@@ -1,10 +1,15 @@
 // Buyer site Worker: the guide page and icons are static assets (free, unlimited); the PC zips and VERSIONS.md live in the R2 bucket ZIPS
-// (written by the admin page on every release) and are served here. Everything else falls through to the static assets.
+// (written by the admin page on every release) and are served here. /api/chat is the AI assistant (chat.mjs).
+// Everything else falls through to the static assets.
+import { chat, daily, reindexRequest } from './chat.mjs';
+
 const ZIP = /^\/tn-extension-(latest|\d+\.\d+\.\d+)\.zip$/;
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/chat') return chat(request, env, ctx);
+    if (url.pathname === '/api/reindex') return reindexRequest(request, env);
     const isZip = ZIP.test(url.pathname);
     if ((isZip || url.pathname === '/VERSIONS.md') && env.ZIPS) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
@@ -28,5 +33,8 @@ export default {
       return new Response(request.method === 'HEAD' ? null : obj.body, { status: 200, headers });
     }
     return env.ASSETS.fetch(request);
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(daily(env));
   },
 };

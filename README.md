@@ -12,7 +12,7 @@ Tiện ích PC cần **key bản quyền** để dùng; không có key thì khô
 
 The buyer-facing website of Auto Tiên Nghịch: sales page, install guide, version history and the PC zip downloads. System-wide picture (license server, admin page, release pipeline): the game repo `docs/handbook/` (start with `README.md` and `architecture.md`).
 
-**This repo is public and its root IS the website.** Every file at the root is served as a static asset unless it is listed in [`.assetsignore`](.assetsignore) (today: `.git`, `.assetsignore`, `wrangler.jsonc`, `worker.mjs`, `test`, `README.md`, `VERSIONS.md`, `AGENTS.md`, `CLAUDE.md`, `.github`). Before adding any file that is not meant for buyers (notes, docs, scripts), add it to `.assetsignore`. Never put secrets, keys or private links here.
+**This repo is public and its root IS the website.** Every file at the root is served as a static asset unless it is listed in [`.assetsignore`](.assetsignore) (today: `.git`, `.assetsignore`, `wrangler.jsonc`, `worker.mjs`, `chat.mjs`, `test`, `README.md`, `VERSIONS.md`, `AGENTS.md`, `CLAUDE.md`, `.github`). Before adding any file that is not meant for buyers (notes, docs, scripts), add it to `.assetsignore`. Never put secrets, keys or private links here.
 
 ### Files
 
@@ -24,10 +24,12 @@ The buyer-facing website of Auto Tiên Nghịch: sales page, install guide, vers
 | `hoan-tien.html`, `rieng-tu.html` | Refund policy and privacy page. The privacy page must match what `auto-tn-server` stores (including the 90-day event history); the ban risk wording near the prices, in the FAQ and in `huong-dan.html` quotes the publisher terms |
 | `site-header.js` | Shared header/nav for every page and the contact bar at the bottom of phone screens (one source so the pages stay in sync) |
 | `zalo-bot-qr.png`, `hud-iphone.webp`, `hud-pc.webp`, `og-image.png`, favicons | Images (social preview, HUD screenshots, icons) |
+| `chat.mjs` | AI assistant behind `POST /api/chat`: answers in Vietnamese from the text of the four content pages (Workers AI + Vectorize index `tn-site`), re-indexed daily at 03:00 Vietnam time. Stores no questions or answers; D1 `tn-chat` only counts questions per day (hashed IP): 20 per visitor, 300 for the site, 5 per minute. `POST /api/reindex` with header `x-reindex-key` refreshes at once (only when the `REINDEX_KEY` secret is set) |
+| `chat-widget.js` | Chat panel. Test mode only for now: open a page with `?chat=1` (or `?chat=gemma` for the second model) |
 | `_headers` | Cache headers for static assets (`index.html` always revalidated) |
-| `worker.mjs` | The only code: serves `/tn-extension-latest.zip`, `/tn-extension-<x.y.z>.zip` and `/VERSIONS.md` from the R2 bucket (binding `ZIPS`, GET/HEAD only, `no-cache`); everything else goes to the static assets |
-| `wrangler.jsonc` | Worker config: assets = repo root, `run_worker_first` only for the zip and `VERSIONS.md` paths, R2 bucket `auto-tn-zips`, custom domains `autotiennghich.online` + `www`, empty `previews` block (required, keeps PR previews away from production data) |
-| `test/worker.test.mjs` | Tests of `worker.mjs` with a fake bucket |
+| `worker.mjs` | The Worker entry: serves `/tn-extension-latest.zip`, `/tn-extension-<x.y.z>.zip` and `/VERSIONS.md` from the R2 bucket (binding `ZIPS`, GET/HEAD only, `no-cache`); everything else goes to the static assets |
+| `wrangler.jsonc` | Worker config: assets = repo root, `run_worker_first` only for the zip, `VERSIONS.md` and `/api/*` paths, R2 bucket `auto-tn-zips`, custom domains `autotiennghich.online` + `www`, empty `previews` block (required, keeps PR previews away from production data) |
+| `test/*.test.mjs` | Tests of `worker.mjs` and `chat.mjs` with fake bindings |
 
 ### Where the downloads come from
 
@@ -36,7 +38,7 @@ Nothing is committed here. The admin page Worker (`auto-tn-admin-web`) writes `t
 ### Working on it
 
 ```bash
-node --test test/worker.test.mjs   # 3 tests, no dependencies
+node --test test/*.test.mjs        # no dependencies
 npx wrangler dev                   # optional local preview (needs wrangler); without an R2 binding the zip links 404
 ```
 
