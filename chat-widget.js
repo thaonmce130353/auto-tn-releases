@@ -248,8 +248,25 @@
 
   function show(on) {
     box.hidden = !on; open.hidden = on;
-    if (on) { input.focus(); log.scrollTop = log.scrollHeight; }
+    if (on) {
+      if (!phone()) input.focus();   // on phones this would pop the keyboard over the suggested questions
+      fit();
+      log.scrollTop = log.scrollHeight;
+    }
     save();
+  }
+  // Phones: the keyboard does not shrink 100dvh (iOS), so follow the part of the screen that is really visible.
+  var view = window.visualViewport;
+  function fit() {
+    if (!view) return;
+    var on = phone() && !box.hidden;
+    box.style.height = on ? view.height + 'px' : '';
+    box.style.top = on ? view.offsetTop + 'px' : '';
+    box.style.bottom = on ? 'auto' : '';
+  }
+  if (view) {
+    view.addEventListener('resize', function () { fit(); log.scrollTop = log.scrollHeight; });
+    view.addEventListener('scroll', fit);
   }
   open.onclick = function () { show(true); };
   close.onclick = function () { show(false); reset(); };
