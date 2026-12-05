@@ -62,6 +62,7 @@
   function sync() {
     var idx = 0;
     if (/^\/(hoan-tien|rieng-tu)(\.html)?\/?$/.test(location.pathname)) idx = -1;
+    else if (/^\/mua-goi(\.html)?\/?$/.test(location.pathname)) idx = 2;
     else if (onGuide()) idx = 3;
     else if (onVersions()) idx = 4;
     else {

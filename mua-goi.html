@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Mua gói — Auto Tiên Nghịch</title>
+<meta name="description" content="Mua, gia hạn hoặc nâng gói Auto Tiên Nghịch bằng mã QR chuyển khoản.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1e1e2e">
+<style>
+  :root { color-scheme: dark; --bg:#1e1e2e; --card:#27273a; --line:#45475a; --txt:#cdd6f4; --dim:#9399b2; --acc:#cba6f7; --ok:#a6e3a1; --warn:#f9e2af; --bad:#f38ba8; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:24px; margin:8px 0 4px; } h2 { font-size:20px; color:var(--acc); margin:0 0 10px; }
+  a { color:var(--acc); } .dim { color:var(--dim); font-size:14px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin:14px 0; }
+  .plans { display:grid; gap:8px; }
+  .plans label { display:flex; align-items:center; gap:10px; min-height:52px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
+  .plans label b { margin-right:auto; }
+  .plans input:checked ~ span { color:var(--ok); font-weight:700; }
+  input[type=text] { width:100%; min-height:48px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--txt); font:16px ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; }
+  button, .btn { display:flex; width:100%; align-items:center; justify-content:center; min-height:48px; margin-top:12px; padding:10px 16px; border:1px solid transparent; border-radius:10px; background:var(--acc); color:#1e1e2e; font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-decoration:none; cursor:pointer; }
+  button.ghost, .btn.ghost { background:transparent; color:var(--txt); border-color:var(--line); }
+  button:disabled { opacity:.55; cursor:default; }
+  .msg { margin:12px 0 0; color:var(--bad); } .msg:empty { display:none; }
+  .qr { display:block; width:100%; max-width:300px; min-height:200px; margin:0 auto; border-radius:12px; background:#fff; }
+  .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row div { flex:1; min-width:0; } .row small { display:block; color:var(--dim); } .row strong { overflow-wrap:anywhere; }
+  .row button { width:auto; margin:0; min-height:40px; font-size:14px; }
+  .key { font:700 18px/1.5 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:anywhere; background:var(--bg); border:1px dashed var(--ok); border-radius:10px; padding:12px; text-align:center; user-select:all; }
+  .state { text-align:center; font-weight:700; } .state.wait { color:var(--warn); } .state.ok { color:var(--ok); } .state.bad { color:var(--bad); }
+</style>
+</head>
+<body>
+<script src="site-header.js"></script>
+<main>
+  <h1>🔑 Mua gói</h1>
+  <p class="dim">Thanh toán bằng chuyển khoản QR, key được cấp hoặc cập nhật tự động. Chưa thử công cụ? <a href="/#dung-thu">Dùng thử miễn phí 3 ngày</a> trước.</p>
+
+  <form id="form">
+    <section class="card">
+      <h2>1. Chọn gói</h2>
+      <div class="plans" id="plans"><p class="dim">Đang tải bảng giá…</p></div>
+      <p class="dim"><a href="/#bang-gia">So sánh các gói</a></p>
+    </section>
+    <section class="card">
+      <h2>2. Key của bạn</h2>
+      <input type="text" id="key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TN-XXXXX-XXXXX-XXXXX-XXXXX" aria-label="Key hiện có">
+      <p class="dim" style="margin-bottom:0">Có key (dùng thử hoặc đã mua): nhập vào để <b>giữ nguyên key</b>, không phải cài lại. Chưa có key: để trống.</p>
+      <button type="submit" id="check">Xem số tiền</button>
+      <p class="msg" id="form-msg" role="alert"></p>
+    </section>
+  </form>
+
+  <section class="card" id="quote" hidden>
+    <h2>3. Xác nhận</h2>
+    <p id="quote-text"></p>
+    <p class="dim">Đọc <a href="/hoan-tien.html">chính sách hoàn tiền</a> trước khi chuyển. Dùng công cụ tự động trái điều khoản của game, tài khoản có thể bị xử phạt.</p>
+    <button type="button" id="buy">Lấy mã QR thanh toán</button>
+    <p class="msg" id="buy-msg" role="alert"></p>
+  </section>
+
+  <section class="card" id="order" hidden>
+    <p class="state wait" id="state" aria-live="polite">Đang tải đơn hàng…</p>
+    <div id="pay" hidden>
+      <img class="qr" id="qr" alt="Mã QR chuyển khoản">
+      <button type="button" class="ghost" id="save-qr">💾 Lưu ảnh QR</button>
+      <p class="dim">Trên điện thoại: lưu ảnh QR, mở app ngân hàng, chọn quét QR từ ảnh. Hoặc nhập tay đúng các dòng dưới đây.</p>
+      <div class="row"><div><small>Ngân hàng</small><strong id="bank"></strong></div></div>
+      <div class="row"><div><small>Số tài khoản</small><strong id="account"></strong></div><button type="button" class="ghost" data-copy="account">Chép</button></div>
+      <div class="row"><div><small>Số tiền (đúng từng đồng)</small><strong id="amount"></strong></div><button type="button" class="ghost" data-copy="amount">Chép</button></div>
+      <div class="row"><div><small>Nội dung chuyển khoản (bắt buộc)</small><strong id="code"></strong></div><button type="button" class="ghost" data-copy="code">Chép</button></div>
+      <p class="dim" id="left"></p>
+    </div>
+    <div id="done" hidden>
+      <p id="done-text"></p>
+      <div id="key-box" hidden>
+        <p>Key của bạn:</p>
+        <div class="key" id="new-key"></div>
+        <button type="button" data-copy="new-key">Chép key</button>
+        <p class="dim"><b>Hãy lưu key ngay</b> (ghi chú hoặc chụp màn hình). Không chia sẻ key cho người khác.</p>
+        <a class="btn ghost" href="/huong-dan.html">📖 Hướng dẫn cài đặt</a>
+      </div>
+    </div>
+    <p class="dim">Đơn hàng: <b id="order-code"></b>. Giữ lại đường link của đơn để xem lại kết quả.</p>
+    <button type="button" class="ghost" id="copy-link">Chép link đơn hàng</button>
+    <button type="button" class="ghost" id="again">Tạo đơn khác</button>
+  </section>
+
+  <section class="card" id="last" hidden>
+    <p style="margin:0">Bạn có một đơn gần đây trên máy này.</p>
+    <a class="btn ghost" id="last-link" href="#">Xem đơn gần nhất</a>
+  </section>
+
+  <p class="dim">Cần hỗ trợ: nhắn <a href="https://zaloapp.com/qr/p/zqr8n3w6dsn1" target="_blank" rel="noopener">Zalo</a> hoặc <a href="https://www.facebook.com/auto.tien.nghich.online" target="_blank" rel="noopener">Facebook</a>, kèm mã đơn.</p>
+</main>
+<script>
+// Prices, amounts and the receiving account all come from the license server (auto-tn-server "Online payment"): nothing is computed here.
+(function () {
+  var API = 'https://api.autotiennghich.online/v1/shop';
+  var NAMES = { trial: 'Dùng thử', standard: 'Standard', pro: 'Pro', max: 'Max' };
+  var STORE = 'tnLastOrder';
+  var NET_ERR = 'Không kết nối được máy chủ. Kiểm tra mạng và mở trang tại autotiennghich.online rồi thử lại.';
+  function $(id) { return document.getElementById(id); }
+  var money = function (n) { return Number(n).toLocaleString('vi-VN') + 'đ'; };
+  var date = function (s) { return new Date(s).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); };
+  var orderId = function () { var m = /^#don=([A-Za-z0-9_-]{32})$/.exec(location.hash); return m ? m[1] : null; };
+  var timer = null, endsAt = 0, started = 0, seq = 0;
+
+  function api(path, body) {
+    return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); });
+  }
+  var selected = function () { var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : null; };
+  var request = function () { return { plan: selected(), key: $('key').value.trim() || undefined }; };
+
+  // ---------- choose and quote ----------
+  function loadPlans() {
+    var want = /[?&]plan=(standard|pro|max)\b/.exec(location.search);
+    api('/plans').then(function (j) {
+      if (!j.ok) throw j;
+      $('plans').textContent = '';
+      j.plans.forEach(function (p) {
+        var label = document.createElement('label'), radio = document.createElement('input'), name = document.createElement('b'), price = document.createElement('span');
+        radio.type = 'radio'; radio.name = 'plan'; radio.value = p.plan; radio.checked = p.plan === (want ? want[1] : 'pro');
+        name.textContent = NAMES[p.plan] || p.plan; price.textContent = money(p.price) + ' / ' + j.period_days + ' ngày';
+        label.append(radio, name, price); $('plans').appendChild(label);
+      });
+    }).catch(function (e) {
+      $('plans').textContent = (e && e.message && e.error) ? e.message + ' Vui lòng nhắn người bán để mua.' : NET_ERR;
+      $('check').disabled = true;
+    });
+  }
+
+  function describe(q) {
+    var name = NAMES[q.plan], when = q.expires_at ? 'Dùng đến ngày ' + date(q.expires_at) + '.' : 'Thời gian tính từ lần kích hoạt đầu tiên.';
+    if (q.kind === 'new') return 'Key mới, gói ' + name + ', ' + q.days + ' ngày. ' + when;
+    if (q.kind === 'renew') return 'Gia hạn gói ' + name + ' thêm ' + q.days + ' ngày. ' + when;
+    if (q.kind === 'upgrade') return 'Nâng từ ' + NAMES[q.current_plan] + ' lên ' + name + ' (chỉ trả phần chênh lệch). ' + (q.expires_at ? '' : q.days + ' ngày. ') + when;
+    return 'Gói ' + name + ' cho key của bạn, ' + q.days + ' ngày. ' + when;
+  }
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (!selected()) return;
+    var mine = ++seq;
+    $('form-msg').textContent = ''; $('buy-msg').textContent = ''; $('quote').hidden = true; $('check').disabled = true;
+    api('/quote', request()).then(function (q) {
+      if (mine !== seq) return;
+      if (!q.ok) { $('form-msg').textContent = q.message || NET_ERR; return; }
+      $('quote-text').textContent = describe(q) + ' Số tiền: ' + money(q.amount) + '.';
+      $('quote').hidden = false;
+      $('quote').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }).catch(function () { $('form-msg').textContent = NET_ERR; }).then(function () { $('check').disabled = false; });
+  });
+  // A quote is only valid for the choice it was made for.
+  $('form').addEventListener('input', function () { seq++; $('quote').hidden = true; $('form-msg').textContent = ''; });
+
+  $('buy').addEventListener('click', function () {
+    $('buy').disabled = true; $('buy-msg').textContent = '';
+    api('/orders', request()).then(function (o) {
+      if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
+      try { localStorage.setItem(STORE, o.order_id); } catch (e) {}
+      $('key').value = '';
+      location.hash = 'don=' + o.order_id;   // shows the order (hashchange)
+    }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { $('buy').disabled = false; });
+  });
+
+  // ---------- one order ----------
+  function setState(cls, text) { $('state').className = 'state ' + cls; $('state').textContent = text; }
+
+  function render(o) {
+    $('order-code').textContent = o.code;
+    var waiting = o.status === 'pending';
+    $('pay').hidden = !waiting; $('done').hidden = o.status !== 'paid';
+    if (waiting) {
+      $('bank').textContent = o.bank; $('account').textContent = o.account; $('code').textContent = o.code;
+      $('amount').textContent = money(o.amount); $('amount').dataset.value = o.amount;
+      if ($('qr').getAttribute('src') !== o.qr_url) $('qr').src = o.qr_url;
+      endsAt = Date.parse(o.order_expires_at);
+      countdown();
+      setState('wait', '⏳ Đang chờ chuyển khoản… Trang tự cập nhật.');
+    } else if (o.status === 'paid') {
+      $('key-box').hidden = !o.key; $('new-key').textContent = o.key || '';
+      var until = o.license_expires_at ? 'Dùng đến ngày ' + date(o.license_expires_at) + '.' : 'Thời gian tính từ lần kích hoạt đầu tiên.';
+      $('done-text').textContent = o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until
+        : 'Key của bạn đã có gói ' + NAMES[o.plan] + '. ' + until + ' Giữ nguyên key, chỉ cần tải lại trang game.';
+      setState('ok', '✅ Đã nhận thanh toán');
+    } else if (o.status === 'processing') setState('wait', '⏳ Đã nhận tiền, đang cập nhật key…');
+    else if (o.status === 'review') setState('wait', '🔎 Đơn cần người bán kiểm tra. Nhắn Zalo hoặc Facebook kèm mã đơn và ảnh chuyển khoản.');
+    else if (o.status === 'expired') setState('bad', 'Đơn đã hết hạn. Chưa chuyển tiền thì đừng chuyển nữa, hãy tạo đơn khác.');
+    else setState('bad', 'Đơn đã bị hủy.');
+  }
+
+  function countdown() {
+    var s = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+    $('left').textContent = 'Chuyển trong ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + '. Sai số tiền hoặc sai nội dung thì key không được cập nhật tự động.';
+  }
+
+  // Asks again while a payment can still arrive: every 5 s at first, then every 15 s, for one hour at most (free-tier requests).
+  function poll(id, delay) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (orderId() !== id) return;
+      if (document.hidden) return poll(id, 5000);
+      api('/orders/' + id).then(function (o) {
+        if (orderId() !== id) return;
+        if (o.httpStatus === 404) { $('pay').hidden = true; setState('bad', o.message || 'Không tìm thấy đơn hàng.'); return; }
+        if (o.ok) render(o);
+        var open = !o.ok || o.status === 'pending' || o.status === 'processing' || o.status === 'expired';
+        var age = Date.now() - started;
+        if (open && age < 3600000) poll(id, age < 300000 ? 5000 : 15000);
+      }).catch(function () { if (orderId() === id && Date.now() - started < 3600000) { setState('wait', 'Mất kết nối, đang thử lại…'); poll(id, 15000); } });
+    }, delay);
+  }
+  setInterval(function () { if (!$('order').hidden && !$('pay').hidden) countdown(); }, 1000);
+
+  function route() {
+    var id = orderId();
+    clearTimeout(timer);
+    $('order').hidden = !id; $('form').hidden = !!id; $('quote').hidden = true; $('pay').hidden = true; $('done').hidden = true;
+    var last = null;
+    try { last = localStorage.getItem(STORE); } catch (e) {}
+    $('last').hidden = !!id || !/^[A-Za-z0-9_-]{32}$/.test(last || '');
+    if (!$('last').hidden) $('last-link').href = '#don=' + last;
+    if (!id) return;
+    $('order-code').textContent = '';
+    setState('wait', 'Đang tải đơn hàng…');
+    started = Date.now();
+    poll(id, 0);
+    window.scrollTo(0, 0);
+  }
+
+  function copy(text, button) {
+    var label = button.textContent;
+    var say = function (t) { button.textContent = t; setTimeout(function () { button.textContent = label; }, 1500); };
+    if (!navigator.clipboard) return say('Nhấn giữ để chép');
+    navigator.clipboard.writeText(text).then(function () { say('Đã chép ✓'); }, function () { say('Nhấn giữ để chép'); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    b.addEventListener('click', function () { var el = $(b.dataset.copy); copy(el.dataset.value || el.textContent, b); });
+  });
+  $('copy-link').addEventListener('click', function () { copy(location.href, $('copy-link')); });
+  $('again').addEventListener('click', function () { history.pushState(null, '', location.pathname + location.search); route(); });
+  // Saves the QR picture; when the browser cannot download it, opens it so the buyer can press and hold.
+  $('save-qr').addEventListener('click', function () {
+    var url = $('qr').src;
+    fetch(url).then(function (r) { return r.ok ? r.blob() : Promise.reject(); }).then(function (blob) {
+      var file = new File([blob], 'qr-' + $('code').textContent + '.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(function () {});
+      var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function () { location.assign(url); });
+  });
+
+  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  loadPlans();
+  route();
+})();
+</script>
+</body>
+</html>
