@@ -7,7 +7,7 @@ Public buyer website of Auto Tiên Nghịch (`https://autotiennghich.online`): s
 1. **The repo root IS the public website.** Every root file is served unless listed in `.assetsignore`. Before adding any file not meant for buyers (notes, docs, scripts, tool configs), add it to `.assetsignore`. Never add secrets, keys or private links: this repo is public.
 2. `worker.mjs` serves only `/tn-extension-latest.zip`, `/tn-extension-<x.y.z>.zip` and `/VERSIONS.md` from R2 (GET/HEAD). It must never serve anything else from the bucket (the bucket also holds a private `staging/` inbox).
 3. Nothing is committed for downloads: the admin page writes the zips and `VERSIONS.md` into R2.
-4. Text is plain Vietnamese for non-technical buyers; check the layout at phone width (~390 pt, iPhone and Android) and on PC. Prices live only in `index.html` `#bang-gia`; keep them in sync with the game repo `docs/pricing-plan.md`, and plan hours with `auto-tn-server/lib/plans.js`.
+4. Text is plain Vietnamese for non-technical buyers; check the layout at phone width (~390 pt, iPhone and Android) and on PC. Prices are written only in `index.html` `#bang-gia`; keep them in sync with the game repo `docs/pricing-plan.md`, and prices and plan hours with `auto-tn-server/lib/plans.js` (the buy page charges the server's prices). The buying rules in the FAQ must match the game repo `docs/payment-plan.md`.
 5. `wrangler.jsonc` keeps the empty `"previews": {}` block. Stay on the Cloudflare free tier.
 
 ## Validation
