@@ -65,7 +65,7 @@ test('the buying facts are always given to the model, numbered like their link',
 });
 
 test('a buying question reads the buying facts first, without FAQ chunks', async () => {
-  for (const q of ['Mua key thế nào?', 'Gia hạn thì tính ngày ra sao?', 'gia han the nao', 'Nâng lên Pro hết bao nhiêu?', 'Đang Max muốn xuống Standard?', 'Chuyển khoản sai số tiền thì sao?']) assert.ok(isBuying(q), q);
+  for (const q of ['Mua key thế nào?', 'Gia hạn thì tính ngày ra sao?', 'gia han the nao', 'Nâng lên Pro hết bao nhiêu?', 'Đang Max muốn xuống Standard?', 'Chuyển khoản sai số tiền thì sao?', 'Chuyển thiếu tiền thì sao?', 'Lỡ chuyển hai lần?']) assert.ok(isBuying(q), q);
   for (const q of ['Chạy nền tính giờ thế nào?', 'Mua rồi muốn hoàn tiền', 'Cài trên iPhone sao?', 'Mình muốn dùng thử']) assert.ok(!isBuying(q), q);
   const faq = { metadata: { text: 'đồng hồ', title: 'Câu hỏi thường gặp', url: '/#hoi-dap' } };
   const price = { metadata: { text: 'giá', title: 'Giá', url: '/#bang-gia' } };
