@@ -32,6 +32,7 @@
   main button[aria-busy] { opacity:.8; cursor:progress; }
   main button[aria-busy]::before { content:""; flex:none; width:16px; height:16px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  main #captcha:not(:empty) { margin-top:12px; min-height:65px; }
   main .msg { margin:12px 0 0; color:var(--bad); } main .msg:empty { display:none; }
   main .qr { display:block; width:100%; max-width:300px; min-height:200px; margin:0 auto; border-radius:12px; background:#fff; }
   main .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
@@ -75,6 +76,7 @@
     <h2>Xác nhận</h2>
     <p id="quote-text"></p>
     <p class="dim">Đọc <a href="/hoan-tien.html">chính sách hoàn tiền</a> trước khi chuyển. Dùng công cụ tự động trái điều khoản của game, tài khoản có thể bị xử phạt.</p>
+    <div id="captcha"></div>
     <button type="button" id="buy">Lấy mã QR thanh toán</button>
     <p class="msg" id="buy-msg" role="alert"></p>
     <button type="button" class="ghost" id="back">← Đổi gói hoặc key</button>
@@ -184,6 +186,21 @@
       }).catch(function () { checked[x.id] = false; });
     });
   }
+  // Bot check before an order (Cloudflare Turnstile), only when the server sends a site key. A token works once.
+  var siteKey = '', widget = null, token = '';
+  function showCaptcha() {
+    if (!siteKey || widget !== null || $('quote').hidden || !window.turnstile) return;
+    widget = window.turnstile.render('#captcha', { sitekey: siteKey, theme: 'dark', size: 'flexible', language: 'vi',
+      callback: function (t) { token = t; $('buy-msg').textContent = ''; }, 'expired-callback': function () { token = ''; }, 'error-callback': function () { token = ''; } });
+  }
+  function resetCaptcha() { token = ''; if (widget !== null && window.turnstile) window.turnstile.reset(widget); }
+  function loadCaptcha(key) {
+    siteKey = key;
+    var s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.onload = showCaptcha;
+    document.head.appendChild(s);
+  }
   var selected = function () { var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : null; };
   var request = function () { var key = $('key').value.trim(); return { plan: selected(), key: key || undefined, name: (!key && $('name').value.trim()) || undefined }; };
 
@@ -199,6 +216,7 @@
     var want = /[?&]plan=(standard|pro|max)\b/.exec(location.search);
     api('/plans').then(function (j) {
       if (!j.ok) throw j;
+      if (j.turnstile_site_key) loadCaptcha(j.turnstile_site_key);
       $('plans').textContent = '';
       j.plans.forEach(function (p) {
         var label = document.createElement('label'), radio = document.createElement('input'), name = document.createElement('b'), price = document.createElement('span');
@@ -241,14 +259,17 @@
 
   $('buy').addEventListener('click', function () {
     if (!quoted) return;
+    if (siteKey && !token) { $('buy-msg').textContent = window.turnstile ? 'Chờ bước xác minh xong rồi bấm lại.' : 'Chưa tải được bước xác minh. Kiểm tra mạng hoặc tắt chặn quảng cáo rồi tải lại trang.'; return; }
+    var body = Object.assign({}, quoted.body);
+    if (siteKey) body.turnstile = token;
     busy($('buy'), 'Đang tạo mã QR…'); $('buy-msg').textContent = '';
-    api('/orders', quoted.body).then(function (o) {
+    api('/orders', body).then(function (o) {
       if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
       writeOrders([{ id: o.order_id, code: o.code, plan: o.plan, at: Date.now(), status: 'pending' }].concat(readOrders()));
       $('key').value = ''; $('name-box').hidden = false; quoted = null;
       history.replaceState(null, '', '#don=' + o.order_id);   // replaces the confirm step: Back must not lead to a second order
       route();
-    }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { busy($('buy')); });
+    }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { busy($('buy')); resetCaptcha(); });
   });
 
   // ---------- one order ----------
@@ -312,7 +333,7 @@
     $('order').hidden = !id; $('quote').hidden = !confirming; $('form').hidden = !!id || confirming; $('pay').hidden = true; $('done').hidden = true;
     $('step').textContent = id ? 'Bước 3/3 · Thanh toán' : confirming ? 'Bước 2/3 · Xác nhận' : 'Bước 1/3 · Chọn gói';
     $('buy-msg').textContent = '';
-    if (confirming) $('quote-text').textContent = quoted.text;
+    if (confirming) { $('quote-text').textContent = quoted.text; showCaptcha(); }
     window.scrollTo(0, 0);
     if (id || confirming) $('history').hidden = true;
     else { drawOrders(); refreshOrders(); }
