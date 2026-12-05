@@ -35,10 +35,21 @@ export const SHOP_DOC = {
 // A question about buying itself, typed with or without accents. The small model mixes it up with FAQ entries that share words
 // ("tính ngày" / "tính giờ"), so for these the buying document comes first and the FAQ chunks are left out.
 const BUYING = /\b(gia han|nang (cap|goi|len)|len (goi )?(pro|max)|(ha|doi|xuong|chuyen) (goi|xuong)|xuong (standard|pro)|mua (key|goi|ban quyen|the nao|nhu the nao)|chuyen (khoan|thieu|thua|nham|sai|hai lan|2 lan|tien)|thanh toan)\b/;
+const plain = (q) => q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
 export const isBuying = (q) => {
-  const t = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const t = plain(q);
   return BUYING.test(t) && !/\bhoan tien\b/.test(t);
 };
+
+// Money sent wrongly: the model kept promising "the extra back" to someone who paid too little, so this answer is fixed text.
+const WRONG_PAYMENT = /\bchuyen (khoan )?(bi )?(thieu|thua|nham|sai|hai lan|2 lan)\b/;
+export const isWrongPayment = (q) => WRONG_PAYMENT.test(plain(q));
+export const WRONG_PAYMENT_ANSWER = [
+  'Khi chuyển sai số tiền, sai nội dung hoặc chuyển hai lần, hệ thống không tự cập nhật key cho khoản đó.',
+  '- Đừng chuyển thêm lần nữa.',
+  '- Nhắn người bán qua Zalo hoặc Facebook, kèm mã đơn và ảnh chuyển khoản để được kiểm tra.',
+  '- Chuyển thừa hoặc chuyển hai lần: phần thừa được hoàn lại. [1]',
+].join('\n');
 
 const RULES = [
   'Bạn là trợ lý hỏi đáp của trang Auto Tiên Nghịch. Luôn trả lời bằng tiếng Việt, kể cả khi người hỏi dùng ngôn ngữ khác.',
@@ -234,6 +245,10 @@ function relay(upstream, sources) {
   }));
 }
 
+const STREAM_HEADERS = { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' };
+// A ready answer, in the same event shape as a model's.
+const fixed = (text, sources) => new Response([{ sources }, { t: text }, { done: true }].map((o) => 'data: ' + JSON.stringify(o) + '\n\n').join(''), { headers: STREAM_HEADERS });
+
 export async function chat(request, env, ctx) {
   if (request.method !== 'POST') return new Response('method not allowed', { status: 405, headers: { Allow: 'POST' } });
   const origin = request.headers.get('origin');
@@ -245,6 +260,7 @@ export async function chat(request, env, ctx) {
   try {
     const over = await overLimit(env, request);
     if (over) return json(429, { error: over });
+    if (isWrongPayment(input.question)) return fixed(WRONG_PAYMENT_ANSWER, [{ url: SHOP_DOC.url, title: SHOP_DOC.title }]);
     const { data } = await env.AI.run(EMBED, { text: [input.question] });
     const { matches } = await env.VEC.query(data[0], { topK: 4, returnMetadata: 'all' });
     if (!matches.length) {   // brand new index: fill it now instead of waiting for the nightly run
@@ -263,7 +279,7 @@ export async function chat(request, env, ctx) {
       chat_template_kwargs: { enable_thinking: false },
       stream: true,
     });
-    return new Response(relay(stream, sources), { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
+    return new Response(relay(stream, sources), { headers: STREAM_HEADERS });
   } catch (e) {
     console.error('chat', e.message);   // the error only, never the question
     return json(503, { error: 'unavailable' });

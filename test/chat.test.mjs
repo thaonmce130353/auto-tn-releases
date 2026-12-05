@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC, isBuying } from '../chat.mjs';
+import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC, isBuying, isWrongPayment, WRONG_PAYMENT_ANSWER } from '../chat.mjs';
 
 const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
@@ -72,6 +72,14 @@ test('a buying question reads the buying facts first, without FAQ chunks', async
   const e = env({ VEC: { query: async () => ({ matches: [faq, price] }) } });
   const first = JSON.parse((await (await ask(e, { question: 'Gia hạn thì tính ngày ra sao?' })).text()).split('\n')[0].slice(6));
   assert.deepEqual(first.sources.map((s) => s.url), [SHOP_DOC.url, '/#bang-gia']);
+});
+
+test('a wrong or double transfer gets the fixed answer, without calling the model', async () => {
+  for (const q of ['Chuyển thiếu tiền thì sao?', 'chuyen khoan sai so tien', 'Lỡ chuyển hai lần?', 'Chuyển nhầm nội dung']) assert.ok(isWrongPayment(q), q);
+  for (const q of ['Chuyển khoản thế nào?', 'Chuyển dữ liệu sang máy khác', 'Nâng lên Pro thế nào?']) assert.ok(!isWrongPayment(q), q);
+  const r = await ask(env({ AI: { run: async () => { throw new Error('must not run'); } } }), { question: 'Chuyển thiếu tiền thì sao?' });
+  const events = (await r.text()).trim().split('\n\n').map((l) => JSON.parse(l.slice(6)));
+  assert.deepEqual(events, [{ sources: [{ url: SHOP_DOC.url, title: SHOP_DOC.title }] }, { t: WRONG_PAYMENT_ANSWER }, { done: true }]);
 });
 
 test('rejects bad input, other origins and over-limit visitors before calling the model', async () => {
