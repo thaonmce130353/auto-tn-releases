@@ -38,6 +38,8 @@
   main .row div { flex:1; min-width:0; } main .row small { display:block; color:var(--dim); } main .row strong { overflow-wrap:anywhere; }
   main .row button { width:auto; margin:0; min-height:40px; font-size:14px; }
   main .key { font:700 18px/1.5 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:anywhere; background:var(--bg); border:1px dashed var(--ok); border-radius:10px; padding:12px; text-align:center; user-select:all; }
+  main #orders a { display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 12px; margin-top:8px; border:1px solid var(--line); border-radius:10px; color:var(--txt); text-decoration:none; }
+  main #orders a span { flex:1; min-width:0; } main #orders small { display:block; color:var(--dim); } main #orders em { font-style:normal; font-size:14px; text-align:right; }
   main .state { text-align:center; font-weight:700; } main .state.wait { color:var(--warn); } main .state.ok { color:var(--ok); } main .state.bad { color:var(--bad); }
 </style>
 </head>
@@ -105,9 +107,9 @@
     <button type="button" class="ghost" id="again">Tạo đơn khác</button>
   </section>
 
-  <section class="card" id="last" hidden>
-    <p style="margin:0">Bạn có một đơn gần đây trên máy này.</p>
-    <a class="btn ghost" id="last-link" href="#">Xem đơn gần nhất</a>
+  <section class="card" id="history" hidden>
+    <h2>Đơn trên máy này</h2>
+    <div id="orders"></div>
   </section>
 
   <p class="dim">Cần hỗ trợ: nhắn <a href="https://zaloapp.com/qr/p/zqr8n3w6dsn1" target="_blank" rel="noopener">Zalo</a> hoặc <a href="https://www.facebook.com/auto.tien.nghich.online" target="_blank" rel="noopener">Facebook</a>, kèm mã đơn.</p>
@@ -117,7 +119,9 @@
 (function () {
   var API = 'https://api.autotiennghich.online/v1/shop';
   var NAMES = { trial: 'Dùng thử', standard: 'Standard', pro: 'Pro', max: 'Max' };
-  var STORE = 'tnLastOrder';
+  var STORE = 'tnOrders', OLD_STORE = 'tnLastOrder', KEEP = 5;   // order links remembered in this browser only
+  var LABELS = { pending: '⏳ Chờ thanh toán', processing: '⏳ Đang cập nhật', paid: '✅ Đã thanh toán', review: '🔎 Chờ kiểm tra', expired: '⌛ Hết hạn', cancelled: '✖ Đã hủy' };
+  var checked = {};   // order id -> true once asked on this page load
   var NET_ERR = 'Không kết nối được máy chủ. Kiểm tra mạng và mở trang tại autotiennghich.online rồi thử lại.';
   function $(id) { return document.getElementById(id); }
   var money = function (n) { return Number(n).toLocaleString('vi-VN') + 'đ'; };
@@ -129,6 +133,56 @@
   function api(path, body) {
     return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' } : { cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); });
+  }
+  // [{ id, code, plan, at, status }], newest first. An id opens the order (and shows a new key for a few days), so it never leaves this browser.
+  function readOrders() {
+    try {
+      var list = JSON.parse(localStorage.getItem(STORE) || '[]'), old = localStorage.getItem(OLD_STORE);
+      list = (Array.isArray(list) ? list : []).filter(function (o) { return o && /^[A-Za-z0-9_-]{32}$/.test(o.id); });
+      if (old && !list.some(function (o) { return o.id === old; })) list.push({ id: old });
+      return list;
+    } catch (e) { return []; }
+  }
+  // Over the limit, the oldest order that was not paid goes first, so unpaid tries never push out a paid one.
+  function writeOrders(list) {
+    while (list.length > KEEP) {
+      var drop = list.length - 1;
+      for (var i = list.length - 1; i > 0; i--) if (list[i].status !== 'paid') { drop = i; break; }
+      list.splice(drop, 1);
+    }
+    try { localStorage.setItem(STORE, JSON.stringify(list)); localStorage.removeItem(OLD_STORE); } catch (e) {}
+  }
+  // Updates a remembered order with what the server said; an order opened from someone's link is not added.
+  function noteOrder(id, o) {
+    var list = readOrders();
+    list.forEach(function (x) { if (x.id === id) { x.code = o.code; x.plan = o.plan; x.status = o.status; } });
+    writeOrders(list);
+  }
+  function drawOrders() {
+    var list = readOrders();
+    $('orders').textContent = '';
+    list.forEach(function (o) {
+      var a = document.createElement('a'), left = document.createElement('span'), code = document.createElement('b'), info = document.createElement('small'), state = document.createElement('em');
+      a.href = '#don=' + o.id;
+      code.textContent = o.code || 'Đơn gần đây';
+      info.textContent = [NAMES[o.plan], o.at && new Date(o.at).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })].filter(Boolean).join(' · ');
+      state.textContent = (LABELS[o.status] || '') + ' ›';
+      left.append(code, info); a.append(left, state); $('orders').appendChild(a);
+    });
+    $('history').hidden = !list.length;
+  }
+  // Asks the server once per page load for each remembered order (5 at most); pruned unpaid orders leave the list.
+  function refreshOrders() {
+    readOrders().forEach(function (x) {
+      if (checked[x.id]) return;
+      checked[x.id] = true;
+      api('/orders/' + x.id).then(function (o) {
+        if (o.ok) noteOrder(x.id, o);
+        else if (o.error === 'not_found' && o.message) writeOrders(readOrders().filter(function (y) { return y.id !== x.id; }));
+        else return;
+        if (!$('form').hidden) drawOrders();
+      }).catch(function () { checked[x.id] = false; });
+    });
   }
   var selected = function () { var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : null; };
   var request = function () { var key = $('key').value.trim(); return { plan: selected(), key: key || undefined, name: (!key && $('name').value.trim()) || undefined }; };
@@ -190,7 +244,7 @@
     busy($('buy'), 'Đang tạo mã QR…'); $('buy-msg').textContent = '';
     api('/orders', quoted.body).then(function (o) {
       if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
-      try { localStorage.setItem(STORE, o.order_id); } catch (e) {}
+      writeOrders([{ id: o.order_id, code: o.code, plan: o.plan, at: Date.now(), status: 'pending' }].concat(readOrders()));
       $('key').value = ''; $('name-box').hidden = false; quoted = null;
       history.replaceState(null, '', '#don=' + o.order_id);   // replaces the confirm step: Back must not lead to a second order
       route();
@@ -240,7 +294,7 @@
       api('/orders/' + id).then(function (o) {
         if (orderId() !== id) return;
         if (o.httpStatus === 404) { $('pay').hidden = true; setState('bad', o.message || 'Không tìm thấy đơn hàng.'); return; }
-        if (o.ok) render(o);
+        if (o.ok) { render(o); noteOrder(id, o); }
         var open = !o.ok || o.status === 'pending' || o.status === 'processing' || o.status === 'expired';
         var age = Date.now() - started;
         if (open && age < 3600000) poll(id, age < 300000 ? 5000 : 15000);
@@ -260,10 +314,8 @@
     $('buy-msg').textContent = '';
     if (confirming) $('quote-text').textContent = quoted.text;
     window.scrollTo(0, 0);
-    var last = null;
-    try { last = localStorage.getItem(STORE); } catch (e) {}
-    $('last').hidden = !!id || confirming || !/^[A-Za-z0-9_-]{32}$/.test(last || '');
-    if (!$('last').hidden) $('last-link').href = '#don=' + last;
+    if (id || confirming) $('history').hidden = true;
+    else { drawOrders(); refreshOrders(); }
     if (!id) return;
     $('order-code').textContent = '';
     setState('wait', 'Đang tải đơn hàng…');
