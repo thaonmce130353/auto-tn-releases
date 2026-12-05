@@ -12,7 +12,7 @@ const MODELS = { glm: '@cf/zai-org/glm-4.7-flash', gemma: '@cf/google/gemma-4-26
 const EMBED = '@cf/baai/bge-m3';
 const MAX_CHUNK = 1800;
 const MAX_CHUNKS_PER_PAGE = 60;
-export const LIMITS = { question: 500, turn: 1000, history: 4, perVisitor: 20, perSite: 300 };
+export const LIMITS = { question: 500, turn: 1000, history: 4, perVisitor: 40, perSite: 300 };
 
 // Said word for word for off-topic or abusive questions. chat-widget.js looks for it to leave out the page link.
 export const REFUSAL = 'Mình chỉ hỗ trợ câu hỏi về Auto Tiên Nghịch: giá gói, cài đặt, dùng thử, hoàn tiền và quyền riêng tư.';
