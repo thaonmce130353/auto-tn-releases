@@ -97,7 +97,7 @@
         <p>Key của bạn:</p>
         <div class="key" id="new-key"></div>
         <button type="button" data-copy="new-key">Chép key</button>
-        <p class="dim"><b>Hãy lưu key ngay</b> (ghi chú hoặc chụp màn hình). Không chia sẻ key cho người khác.</p>
+        <p class="dim"><b>Hãy lưu key ngay</b> (ghi chú hoặc chụp màn hình): trang này chỉ hiện key trong 7 ngày. Không chia sẻ key cho người khác.</p>
         <a class="btn ghost" href="/huong-dan.html">📖 Hướng dẫn cài đặt</a>
       </div>
     </div>
@@ -214,8 +214,10 @@
       setState('wait', '⏳ Đang chờ chuyển khoản… Trang tự cập nhật.');
     } else if (o.status === 'paid') {
       $('key-box').hidden = !o.key; $('new-key').textContent = o.key || '';
+      var gone = !!o.key_hidden;   // the server stops sending a new key 7 days after payment
       var until = o.license_expires_at ? 'Dùng đến ngày ' + date(o.license_expires_at) + '.' : 'Thời gian tính từ lần kích hoạt đầu tiên.';
-      $('done-text').textContent = o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until
+      $('done-text').textContent = gone ? 'Key chỉ hiện trên trang này trong 7 ngày sau khi mua. Mất key? Nhắn người bán kèm mã đơn.'
+        : o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until
         : 'Key của bạn đã có gói ' + NAMES[o.plan] + '. ' + until + ' Giữ nguyên key, chỉ cần tải lại trang game.';
       setState('ok', '✅ Đã nhận thanh toán');
     } else if (o.status === 'processing') setState('wait', '⏳ Đã nhận tiền, đang cập nhật key…');
