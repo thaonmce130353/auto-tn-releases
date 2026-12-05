@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { chat, reindex, sections, PAGES, LIMITS, REFUSAL } from '../chat.mjs';
+import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC } from '../chat.mjs';
 
 const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
@@ -50,7 +50,18 @@ test('streams the answer and its sources, without reasoning text', async () => {
   const r = await ask(env(), { question: 'Giá bao nhiêu?' });
   assert.equal(r.status, 200);
   const events = (await r.text()).trim().split('\n\n').map((l) => JSON.parse(l.slice(6)));
-  assert.deepEqual(events, [{ sources: [{ url: '/#bang-gia', title: 'Giá' }] }, { t: 'Xin ' }, { t: 'chào' }, { done: true }]);
+  assert.deepEqual(events, [{ sources: [{ url: '/#bang-gia', title: 'Giá' }, { url: SHOP_DOC.url, title: SHOP_DOC.title }] }, { t: 'Xin ' }, { t: 'chào' }, { done: true }]);
+});
+
+test('the buying facts are always given to the model, numbered like their link', async () => {
+  let system = '';
+  const e = env();
+  const run = e.AI.run;
+  e.AI.run = (m, i) => { if (i.messages) system = i.messages[0].content; return run(m, i); };
+  await (await ask(e, { question: 'Mua key thế nào?' })).text();
+  assert.ok(system.includes('[2] ' + SHOP_DOC.text));
+  assert.ok(fs.existsSync(new URL('..' + SHOP_DOC.url, import.meta.url)));
+  assert.doesNotMatch(SHOP_DOC.text, /\d\.000/);   // prices stay in index.html
 });
 
 test('rejects bad input, other origins and over-limit visitors before calling the model', async () => {
