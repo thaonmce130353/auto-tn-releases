@@ -28,8 +28,16 @@ export const SHOP_DOC = {
     'Key được cấp hoặc cập nhật tự động ngay trên trang đó, không cần nhắn người bán để nhận key.',
     'Chưa có key: key mới hiện trên trang sau khi nhận tiền, hãy lưu lại (trang chỉ hiện trong 7 ngày). Đã có key: nhập key cũ để giữ nguyên.',
     'Gia hạn cùng gói: cộng thêm 30 ngày. Nâng gói: trả giá gói mới trừ đi giá trị những ngày chưa dùng của gói cũ (không phải lấy giá gói mới trừ giá gói cũ), gói mới có ít nhất 30 ngày tính từ ngày thanh toán. Số tiền đúng hiện trên trang khi nhập key. Xuống gói thấp hơn: mua sau khi gói hiện tại hết hạn.',
-    'Chỉ nhắn người bán (kèm mã đơn) khi chuyển sai số tiền, chuyển muộn hoặc trang không cập nhật.',
+    'Chuyển thiếu hoặc thừa tiền, hay chuyển muộn: key không được cập nhật tự động. Đừng chuyển thêm lần nữa, hãy nhắn người bán kèm mã đơn và ảnh chuyển khoản. Chỉ khi chuyển thừa hoặc chuyển hai lần mới có phần thừa được hoàn lại.\nTrang không cập nhật: cũng nhắn người bán kèm mã đơn.',
   ].join('\n'),
+};
+
+// A question about buying itself, typed with or without accents. The small model mixes it up with FAQ entries that share words
+// ("tính ngày" / "tính giờ"), so for these the buying document comes first and the FAQ chunks are left out.
+const BUYING = /\b(gia han|nang (cap|goi|len)|len (goi )?(pro|max)|(ha|doi|xuong|chuyen) (goi|xuong)|xuong (standard|pro)|mua (key|goi|ban quyen|the nao|nhu the nao)|chuyen (khoan|thieu|thua|nham|sai|hai lan|2 lan|tien)|thanh toan)\b/;
+export const isBuying = (q) => {
+  const t = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  return BUYING.test(t) && !/\bhoan tien\b/.test(t);
 };
 
 const RULES = [
@@ -243,7 +251,8 @@ export async function chat(request, env, ctx) {
       ctx.waitUntil(reindex(env).catch((e) => console.error('reindex', e.message)));
       return json(503, { error: 'indexing' });
     }
-    const docs = [...matches.map((m) => m.metadata), SHOP_DOC];
+    const found = matches.map((m) => m.metadata);
+    const docs = isBuying(input.question) ? [SHOP_DOC, ...found.filter((d) => !d.url.startsWith('/#hoi-dap'))] : [...found, SHOP_DOC];
     const context = docs.map((d, i) => `[${i + 1}] ${d.text}`).join('\n\n---\n\n');
     // Same order as the numbers above: the widget links only the one the answer names.
     const sources = docs.map((d) => ({ url: d.url, title: d.title }));
