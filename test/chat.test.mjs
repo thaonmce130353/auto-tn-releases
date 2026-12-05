@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC } from '../chat.mjs';
+import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC, isBuying } from '../chat.mjs';
 
 const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
@@ -58,10 +58,20 @@ test('the buying facts are always given to the model, numbered like their link',
   const e = env();
   const run = e.AI.run;
   e.AI.run = (m, i) => { if (i.messages) system = i.messages[0].content; return run(m, i); };
-  await (await ask(e, { question: 'Mua key thế nào?' })).text();
+  await (await ask(e, { question: 'Công cụ làm được gì?' })).text();
   assert.ok(system.includes('[2] ' + SHOP_DOC.text));
   assert.ok(fs.existsSync(new URL('..' + SHOP_DOC.url, import.meta.url)));
   assert.doesNotMatch(SHOP_DOC.text, /\d\.000/);   // prices stay in index.html
+});
+
+test('a buying question reads the buying facts first, without FAQ chunks', async () => {
+  for (const q of ['Mua key thế nào?', 'Gia hạn thì tính ngày ra sao?', 'gia han the nao', 'Nâng lên Pro hết bao nhiêu?', 'Đang Max muốn xuống Standard?', 'Chuyển khoản sai số tiền thì sao?']) assert.ok(isBuying(q), q);
+  for (const q of ['Chạy nền tính giờ thế nào?', 'Mua rồi muốn hoàn tiền', 'Cài trên iPhone sao?', 'Mình muốn dùng thử']) assert.ok(!isBuying(q), q);
+  const faq = { metadata: { text: 'đồng hồ', title: 'Câu hỏi thường gặp', url: '/#hoi-dap' } };
+  const price = { metadata: { text: 'giá', title: 'Giá', url: '/#bang-gia' } };
+  const e = env({ VEC: { query: async () => ({ matches: [faq, price] }) } });
+  const first = JSON.parse((await (await ask(e, { question: 'Gia hạn thì tính ngày ra sao?' })).text()).split('\n')[0].slice(6));
+  assert.deepEqual(first.sources.map((s) => s.url), [SHOP_DOC.url, '/#bang-gia']);
 });
 
 test('rejects bad input, other origins and over-limit visitors before calling the model', async () => {

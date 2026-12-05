@@ -32,6 +32,14 @@ export const SHOP_DOC = {
   ].join('\n'),
 };
 
+// A question about buying itself, typed with or without accents. The small model mixes it up with FAQ entries that share words
+// ("tính ngày" / "tính giờ"), so for these the buying document comes first and the FAQ chunks are left out.
+const BUYING = /\b(gia han|nang (cap|goi|len)|len (goi )?(pro|max)|(ha|doi|xuong|chuyen) (goi|xuong)|xuong (standard|pro)|mua (key|goi|ban quyen|the nao|nhu the nao)|chuyen khoan|thanh toan)\b/;
+export const isBuying = (q) => {
+  const t = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  return BUYING.test(t) && !/\bhoan tien\b/.test(t);
+};
+
 const RULES = [
   'Bạn là trợ lý hỏi đáp của trang Auto Tiên Nghịch. Luôn trả lời bằng tiếng Việt, kể cả khi người hỏi dùng ngôn ngữ khác.',
   'Chỉ dựa vào TÀI LIỆU bên dưới. Trả lời ngắn, dễ hiểu, đủ ý ngay trong khung chat (nêu cả các bước nếu là câu hỏi cách làm).',
@@ -243,7 +251,8 @@ export async function chat(request, env, ctx) {
       ctx.waitUntil(reindex(env).catch((e) => console.error('reindex', e.message)));
       return json(503, { error: 'indexing' });
     }
-    const docs = [...matches.map((m) => m.metadata), SHOP_DOC];
+    const found = matches.map((m) => m.metadata);
+    const docs = isBuying(input.question) ? [SHOP_DOC, ...found.filter((d) => !d.url.startsWith('/#hoi-dap'))] : [...found, SHOP_DOC];
     const context = docs.map((d, i) => `[${i + 1}] ${d.text}`).join('\n\n---\n\n');
     // Same order as the numbers above: the widget links only the one the answer names.
     const sources = docs.map((d) => ({ url: d.url, title: d.title }));
