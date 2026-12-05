@@ -44,27 +44,30 @@
   <h1>🔑 Mua gói</h1>
   <p class="dim">Thanh toán bằng chuyển khoản QR, key được cấp hoặc cập nhật tự động. Chưa thử công cụ? <a href="/#dung-thu">Dùng thử miễn phí 3 ngày</a> trước.</p>
 
+  <p class="dim" id="step" aria-live="polite"></p>
+
   <form id="form">
     <section class="card">
-      <h2>1. Chọn gói</h2>
+      <h2>Chọn gói</h2>
       <div class="plans" id="plans"><p class="dim">Đang tải bảng giá…</p></div>
       <p class="dim"><a href="/#bang-gia">So sánh các gói</a></p>
     </section>
     <section class="card">
-      <h2>2. Key của bạn</h2>
+      <h2>Key của bạn</h2>
       <input type="text" id="key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TN-XXXXX-XXXXX-XXXXX-XXXXX" aria-label="Key hiện có">
       <p class="dim" style="margin-bottom:0">Có key (dùng thử hoặc đã mua): nhập vào để <b>giữ nguyên key</b>, không phải cài lại. Chưa có key: để trống.</p>
-      <button type="submit" id="check">Xem số tiền</button>
+      <button type="submit" id="check">Tiếp tục</button>
       <p class="msg" id="form-msg" role="alert"></p>
     </section>
   </form>
 
   <section class="card" id="quote" hidden>
-    <h2>3. Xác nhận</h2>
+    <h2>Xác nhận</h2>
     <p id="quote-text"></p>
     <p class="dim">Đọc <a href="/hoan-tien.html">chính sách hoàn tiền</a> trước khi chuyển. Dùng công cụ tự động trái điều khoản của game, tài khoản có thể bị xử phạt.</p>
     <button type="button" id="buy">Lấy mã QR thanh toán</button>
     <p class="msg" id="buy-msg" role="alert"></p>
+    <button type="button" class="ghost" id="back">← Đổi gói hoặc key</button>
   </section>
 
   <section class="card" id="order" hidden>
@@ -113,6 +116,7 @@
   var date = function (s) { return new Date(s).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); };
   var orderId = function () { var m = /^#don=([A-Za-z0-9_-]{32})$/.exec(location.hash); return m ? m[1] : null; };
   var timer = null, endsAt = 0, started = 0, seq = 0;
+  var quoted = null;   // { text, body } of the amount being confirmed: the order is made from exactly what was quoted
 
   function api(path, body) {
     return fetch(API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' } : { cache: 'no-store' })
@@ -151,25 +155,28 @@
     ev.preventDefault();
     if (!selected()) return;
     var mine = ++seq;
-    $('form-msg').textContent = ''; $('buy-msg').textContent = ''; $('quote').hidden = true; $('check').disabled = true;
-    api('/quote', request()).then(function (q) {
+    $('form-msg').textContent = ''; $('check').disabled = true;
+    var body = request();
+    api('/quote', body).then(function (q) {
       if (mine !== seq) return;
       if (!q.ok) { $('form-msg').textContent = q.message || NET_ERR; return; }
-      $('quote-text').textContent = describe(q) + ' Số tiền: ' + money(q.amount) + '.';
-      $('quote').hidden = false;
-      $('quote').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      quoted = { text: describe(q) + ' Số tiền: ' + money(q.amount) + '.', body: body };
+      location.hash = 'xac-nhan';   // the next step (hashchange); the phone's Back button returns here
     }).catch(function () { $('form-msg').textContent = NET_ERR; }).then(function () { $('check').disabled = false; });
   });
   // A quote is only valid for the choice it was made for.
-  $('form').addEventListener('input', function () { seq++; $('quote').hidden = true; $('form-msg').textContent = ''; });
+  $('form').addEventListener('input', function () { seq++; quoted = null; $('form-msg').textContent = ''; });
+  $('back').addEventListener('click', function () { history.back(); });
 
   $('buy').addEventListener('click', function () {
+    if (!quoted) return;
     $('buy').disabled = true; $('buy-msg').textContent = '';
-    api('/orders', request()).then(function (o) {
+    api('/orders', quoted.body).then(function (o) {
       if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
       try { localStorage.setItem(STORE, o.order_id); } catch (e) {}
-      $('key').value = '';
-      location.hash = 'don=' + o.order_id;   // shows the order (hashchange)
+      $('key').value = ''; quoted = null;
+      history.replaceState(null, '', '#don=' + o.order_id);   // replaces the confirm step: Back must not lead to a second order
+      route();
     }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { $('buy').disabled = false; });
   });
 
@@ -225,17 +232,23 @@
   function route() {
     var id = orderId();
     clearTimeout(timer);
-    $('order').hidden = !id; $('form').hidden = !!id; $('quote').hidden = true; $('pay').hidden = true; $('done').hidden = true;
+    var confirming = !id && location.hash === '#xac-nhan';
+    if (confirming && !quoted) { history.replaceState(null, '', location.pathname + location.search); confirming = false; }   // reloaded page
+    if (id) seq++;
+    $('order').hidden = !id; $('quote').hidden = !confirming; $('form').hidden = !!id || confirming; $('pay').hidden = true; $('done').hidden = true;
+    $('step').textContent = id ? 'Bước 3/3 · Thanh toán' : confirming ? 'Bước 2/3 · Xác nhận' : 'Bước 1/3 · Chọn gói';
+    $('buy-msg').textContent = '';
+    if (confirming) $('quote-text').textContent = quoted.text;
+    window.scrollTo(0, 0);
     var last = null;
     try { last = localStorage.getItem(STORE); } catch (e) {}
-    $('last').hidden = !!id || !/^[A-Za-z0-9_-]{32}$/.test(last || '');
+    $('last').hidden = !!id || confirming || !/^[A-Za-z0-9_-]{32}$/.test(last || '');
     if (!$('last').hidden) $('last-link').href = '#don=' + last;
     if (!id) return;
     $('order-code').textContent = '';
     setState('wait', 'Đang tải đơn hàng…');
     started = Date.now();
     poll(id, 0);
-    window.scrollTo(0, 0);
   }
 
   function copy(text, button) {
