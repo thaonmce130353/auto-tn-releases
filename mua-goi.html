@@ -33,6 +33,8 @@
   main button[aria-busy]::before { content:""; flex:none; width:16px; height:16px; margin-right:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   main #captcha:not(:empty) { margin-top:12px; min-height:65px; }
+  main .timer { margin:0 0 14px; padding:10px 12px; border:1px solid var(--warn); border-radius:10px; background:rgba(249,226,175,.12); color:var(--warn); font-weight:700; text-align:center; }
+  main .timer strong { display:block; font-size:32px; line-height:1.2; font-variant-numeric:tabular-nums; }
   main .msg { margin:12px 0 0; color:var(--bad); } main .msg:empty { display:none; }
   main .qr { display:block; width:100%; max-width:300px; min-height:200px; margin:0 auto; border-radius:12px; background:#fff; }
   main .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
@@ -85,6 +87,7 @@
   <section class="card" id="order" hidden>
     <p class="state wait" id="state" aria-live="polite">Đang tải đơn hàng…</p>
     <div id="pay" hidden>
+      <p class="timer">⏱ Chuyển trong <strong id="left"></strong></p>
       <img class="qr" id="qr" alt="Mã QR chuyển khoản">
       <button type="button" class="ghost" id="save-qr">💾 Lưu ảnh QR</button>
       <p class="dim">Trên điện thoại: lưu ảnh QR, mở app ngân hàng, chọn quét QR từ ảnh. Hoặc nhập tay đúng các dòng dưới đây.</p>
@@ -92,7 +95,7 @@
       <div class="row"><div><small>Số tài khoản</small><strong id="account"></strong></div><button type="button" class="ghost" data-copy="account">Chép</button></div>
       <div class="row"><div><small>Số tiền (đúng từng đồng)</small><strong id="amount"></strong></div><button type="button" class="ghost" data-copy="amount">Chép</button></div>
       <div class="row"><div><small>Nội dung chuyển khoản (bắt buộc)</small><strong id="code"></strong></div><button type="button" class="ghost" data-copy="code">Chép</button></div>
-      <p class="dim" id="left"></p>
+      <p class="dim">Sai số tiền hoặc sai nội dung thì key không được cập nhật tự động.</p>
     </div>
     <div id="done" hidden>
       <p id="done-text"></p>
@@ -303,7 +306,7 @@
 
   function countdown() {
     var s = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
-    $('left').textContent = 'Chuyển trong ' + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2) + '. Sai số tiền hoặc sai nội dung thì key không được cập nhật tự động.';
+    $('left').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
   }
 
   // Asks again while a payment can still arrive: every 5 s at first, then every 15 s, for one hour at most (free-tier requests).
