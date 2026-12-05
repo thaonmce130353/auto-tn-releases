@@ -25,7 +25,8 @@
   main .plans label { display:flex; align-items:center; gap:10px; min-height:52px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; cursor:pointer; }
   main .plans label b { margin-right:auto; }
   main .plans input:checked ~ span { color:var(--ok); font-weight:700; }
-  main input[type=text] { width:100%; min-height:48px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--txt); font:16px ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; }
+  main input[type=text] { width:100%; min-height:48px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--txt); font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main #key { font-family:ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; }
   main button, main .btn { display:flex; width:100%; align-items:center; justify-content:center; min-height:48px; margin-top:12px; padding:10px 16px; border:1px solid transparent; border-radius:10px; background:var(--acc); color:#1e1e2e; font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-decoration:none; cursor:pointer; }
   main button.ghost, main .btn.ghost { background:transparent; color:var(--txt); border-color:var(--line); }
   main button:disabled { opacity:.55; cursor:default; }
@@ -56,6 +57,11 @@
       <h2>Key của bạn</h2>
       <input type="text" id="key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TN-XXXXX-XXXXX-XXXXX-XXXXX" aria-label="Key hiện có">
       <p class="dim" style="margin-bottom:0">Có key (dùng thử hoặc đã mua): nhập vào để <b>giữ nguyên key</b>, không phải cài lại. Chưa có key: để trống.</p>
+      <div id="name-box">
+        <p style="margin:14px 0 6px">Tên của bạn <span class="dim">(không bắt buộc)</span></p>
+        <input type="text" id="name" maxlength="40" autocomplete="nickname" placeholder="Tên Zalo hoặc tên nhân vật" aria-label="Tên của bạn">
+        <p class="dim" style="margin:6px 0 0">Giúp người bán tìm đúng key khi bạn cần hỗ trợ.</p>
+      </div>
       <button type="submit" id="check">Tiếp tục</button>
       <p class="msg" id="form-msg" role="alert"></p>
     </section>
@@ -123,7 +129,7 @@
       .then(function (r) { return r.json().then(function (j) { j.httpStatus = r.status; return j; }); });
   }
   var selected = function () { var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : null; };
-  var request = function () { return { plan: selected(), key: $('key').value.trim() || undefined }; };
+  var request = function () { var key = $('key').value.trim(); return { plan: selected(), key: key || undefined, name: (!key && $('name').value.trim()) || undefined }; };
 
   // ---------- choose and quote ----------
   function loadPlans() {
@@ -165,7 +171,9 @@
     }).catch(function () { $('form-msg').textContent = NET_ERR; }).then(function () { $('check').disabled = false; });
   });
   // A quote is only valid for the choice it was made for.
-  $('form').addEventListener('input', function () { seq++; quoted = null; $('form-msg').textContent = ''; });
+  $('form').addEventListener('input', function () { seq++; quoted = null; $('form-msg').textContent = '';
+    $('name-box').hidden = !!$('key').value.trim();   // the name is only written on a new key
+  });
   $('back').addEventListener('click', function () { history.back(); });
 
   $('buy').addEventListener('click', function () {
@@ -174,7 +182,7 @@
     api('/orders', quoted.body).then(function (o) {
       if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
       try { localStorage.setItem(STORE, o.order_id); } catch (e) {}
-      $('key').value = ''; quoted = null;
+      $('key').value = ''; $('name-box').hidden = false; quoted = null;
       history.replaceState(null, '', '#don=' + o.order_id);   // replaces the confirm step: Back must not lead to a second order
       route();
     }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { $('buy').disabled = false; });
