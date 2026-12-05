@@ -1,3 +1,11 @@
 # The guide page changes with releases: always revalidate. (The zips and VERSIONS.md come from R2 through worker.mjs with their own headers.)
 /index.html
   Cache-Control: no-cache
+
+# The buy page must not be shown inside another site's frame (a hidden frame could trick a click), and its address is never passed on.
+/mua-goi*
+  Cache-Control: no-cache
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
