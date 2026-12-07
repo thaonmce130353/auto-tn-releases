@@ -2,6 +2,7 @@
 (function () {
   // Cloudflare may serve the guide as /huong-dan or /huong-dan.html: accept both.
   var onGuide = function () { return window.__tnGuide === true || /^\/huong-dan(\.html)?\/?$/.test(location.pathname); };
+  var onManual = function () { return /^\/su-dung(\.html)?\/?$/.test(location.pathname); };
   var onVersions = function () { return /^\/phien-ban(\.html)?\/?$/.test(location.pathname); };
   // [address, label on wide screens, short label on phones]. The order is used by sync() below.
   var links = [
@@ -9,6 +10,7 @@
     ['/#tinh-nang', 'Tính năng', 'Tính năng'],
     ['/#bang-gia', 'Mua key', 'Mua key'],
     ['/huong-dan.html', 'Hướng dẫn cài đặt', 'Cài đặt'],
+    ['/su-dung.html', 'Cách dùng', 'Cách dùng'],
     ['/phien-ban.html', 'Lịch sử phiên bản', 'Phiên bản']
   ];
   // Contact links shown in the bar at the bottom of phone screens (same addresses as the contact panel in index.html).
@@ -28,6 +30,7 @@
     '#tn-site-header nav .s{display:none}' +
     '#tn-contact-bar{display:none}' +
     '@media(max-width:560px){#tn-site-header .in{padding:6px 10px}#tn-site-header nav{width:100%;flex-wrap:nowrap}#tn-site-header nav a{flex:1 1 auto;justify-content:center;white-space:nowrap;padding:9px 4px;font-size:14px}#tn-site-header nav a.home{display:none}#tn-site-header nav .l{display:none}#tn-site-header nav .s{display:inline}}' +
+    '@media(max-width:380px){#tn-site-header .in{padding:6px}#tn-site-header nav{gap:0}#tn-site-header nav a{padding:9px 2px;font-size:13px}}' +
     '@media(max-width:640px){#tn-contact-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(17,17,27,.96);border-top:1px solid #313244;font:700 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '#tn-contact-bar a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;text-decoration:none;padding:0 14px;color:#cdd6f4;border:1px solid #45475a}' +
     '#tn-contact-bar a.main{flex:1;background:linear-gradient(120deg,#cba6f7,#89b4fa);color:#11111b;border-color:transparent}' +
@@ -64,7 +67,8 @@
     if (/^\/(hoan-tien|rieng-tu)(\.html)?\/?$/.test(location.pathname)) idx = -1;
     else if (/^\/mua-goi(\.html)?\/?$/.test(location.pathname)) idx = 2;
     else if (onGuide()) idx = 3;
-    else if (onVersions()) idx = 4;
+    else if (onManual()) idx = 4;
+    else if (onVersions()) idx = 5;
     else {
       var f = document.getElementById('tinh-nang'), b = document.getElementById('bang-gia');
       var y = window.pageYOffset + 140;

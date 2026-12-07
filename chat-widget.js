@@ -8,7 +8,7 @@
   if (q) model = q[1];
   var ZALO = 'https://zaloapp.com/qr/p/zqr8n3w6dsn1';
   var FACEBOOK = 'https://www.facebook.com/auto.tien.nghich.online';
-  var SUGGEST = ['Giá các gói là bao nhiêu?', 'Cài trên iPhone thế nào?', 'Làm sao dùng thử miễn phí?', 'Khi nào được hoàn tiền?'];
+  var SUGGEST = ['Giá các gói là bao nhiêu?', 'Cài trên iPhone thế nào?', 'Quét nhanh dùng thế nào?', 'Làm sao dùng thử miễn phí?', 'Khi nào được hoàn tiền?'];
   var MESSAGES = {
     busy: 'Bạn hỏi hơi nhanh, đợi một phút rồi hỏi lại nhé.',
     visitor: 'Hôm nay bạn đã hỏi hết lượt. Cần thêm thì nhắn người bán:',
