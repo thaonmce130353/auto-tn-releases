@@ -237,6 +237,7 @@
     var name = NAMES[q.plan], when = q.expires_at ? 'Dùng đến ngày ' + date(q.expires_at) + '.' : 'Thời gian tính từ lần kích hoạt đầu tiên.';
     if (q.kind === 'new') return 'Key mới, gói ' + name + ', ' + q.days + ' ngày. ' + when;
     if (q.kind === 'renew') return 'Gia hạn gói ' + name + ' thêm ' + q.days + ' ngày. ' + when;
+    if (q.key_expired) return 'Key của bạn đã hết hạn. Gia hạn gói ' + name + ' ' + q.days + ' ngày, vẫn dùng key này, không cần cài lại. Tính từ ngày thanh toán, không trừ ngày cũ. ' + when;
     if (q.kind === 'upgrade') return 'Nâng từ ' + NAMES[q.current_plan] + ' lên ' + name + ' (đã trừ giá trị những ngày chưa dùng). ' + (q.expires_at ? '' : q.days + ' ngày. ') + when;
     return 'Gói ' + name + ' cho key của bạn, ' + q.days + ' ngày. ' + when;
   }
