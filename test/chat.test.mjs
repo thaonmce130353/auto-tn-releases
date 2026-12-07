@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { chat, reindex, sections, PAGES, LIMITS, REFUSAL, SHOP_DOC, isBuying } from '../chat.mjs';
 
 const page = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
+const FILES = { '/': 'index.html', '/huong-dan': 'huong-dan.html', '/su-dung': 'su-dung.html', '/hoan-tien': 'hoan-tien.html', '/rieng-tu': 'rieng-tu.html' };
 
 test('the real pages give small sections with prices, and no scripts or mock-ups', () => {
   const home = sections(page('index.html'));
