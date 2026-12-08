@@ -297,7 +297,7 @@ export async function chat(request, env, ctx) {
     const context = docs.map((d, i) => `[${i + 1}] ${d.text}`).join('\n\n---\n\n');
     // Same order as the numbers above: the widget links only the one the answer names.
     const sources = docs.map((d) => ({ url: d.url, title: d.title }));
-    const stream = await env.AI.run(input.model || env.CHAT_MODEL || MODELS.glm, {
+    const stream = await env.AI.run(input.model || env.CHAT_MODEL || MODELS.gemma, {
       messages: [{ role: 'system', content: RULES + '\n\nTÀI LIỆU:\n' + context }, ...input.history, { role: 'user', content: input.question }],
       max_tokens: 600,
       temperature: 0.2,
