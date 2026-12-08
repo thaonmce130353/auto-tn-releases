@@ -147,8 +147,11 @@
     } else if (phone()) show(false);   // so the next page is not hidden behind the chat
   }
   // The model ends an answer with the number of the section it used, e.g. "[2]". No number, no link.
-  var MARK = /\s*\[+\s*(?:tài liệu\s*)?(\d)\s*\]+/gi;
-  function visible(text) { return text.replace(MARK, '').replace(/\s*\[+[^\]\n]{0,12}$/, ''); }   // also hides a half-arrived number
+  // It sometimes names several ("[2], [5]." or "[2, 5]"): they go as one, without leaving their commas behind.
+  var ONE = /\[+\s*(?:tài liệu\s*)?(\d)(?:\s*[,;]\s*\d)*\s*\]+/.source;
+  var MARK = new RegExp('\\s*' + ONE + '(?:\\s*[,;]?\\s*' + ONE.replace('(\\d)', '\\d') + ')*(?:[,;](?=\\s*(?:\\n|$)))?', 'gi');
+  function strip(text) { return text.replace(MARK, '').replace(/([.!?])[,;]+(?=\s|$)/g, '$1').replace(/[,;]+(?=[.!?](?:\s|$))/g, ''); }
+  function visible(text) { return strip(text).replace(/\s*\[+[^\]\n]{0,12}$/, ''); }   // also hides a half-arrived number
   function used(text, sources) {
     var m = new RegExp(MARK.source, 'i').exec(text);
     var s = m && sources[m[1] - 1];
@@ -232,7 +235,7 @@
       }
       if (!done) { fail(out); return; }
       sources = answer.indexOf(REFUSAL) >= 0 ? [] : used(answer, sources);
-      answer = answer.replace(MARK, '').trim();
+      answer = strip(answer).trim();
       rich(out, answer);
       addSources(out, sources);
       turns.push({ q: question, a: answer, sources: sources });

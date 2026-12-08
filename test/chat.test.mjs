@@ -60,6 +60,18 @@ test('the widget recognises the refusal sentence the model is told to use', () =
   assert.ok(REFUSAL.startsWith(start));
 });
 
+test('the widget hides source numbers without leaving their punctuation', () => {
+  const code = page('chat-widget.js');
+  const part = code.slice(code.indexOf('  var ONE = '), code.indexOf('  function addSources'));
+  const { strip, used } = new Function(part + 'return { strip: strip, used: used };')();
+  for (const [raw, clean] of [
+    ['mở lại [2].', 'mở lại.'], ['mở lại [2], [5].', 'mở lại.'], ['mở lại. [2], [5]', 'mở lại.'], ['mở lại.[2],', 'mở lại.'],
+    ['mở lại, [2].', 'mở lại.'], ['mở lại [2, 5].', 'mở lại.'], ['mở lại.,', 'mở lại.'], ['- A [1],\n- B [2].', '- A\n- B.'],
+    ['Pro [1], còn Max thì khác.', 'Pro, còn Max thì khác.'],
+  ]) assert.equal(strip(raw), clean, raw);
+  assert.deepEqual(used('x [2], [3].', ['a', 'b', 'c']), ['b']);
+});
+
 test('streams the answer and its sources, without reasoning text', async () => {
   const r = await ask(env(), { question: 'Giá bao nhiêu?' });
   assert.equal(r.status, 200);
