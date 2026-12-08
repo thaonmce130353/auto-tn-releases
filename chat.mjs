@@ -68,11 +68,16 @@ const decode = (s) => s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => {
   return n <= 0x10ffff ? String.fromCodePoint(n) : m;
 });
 
-/** Page HTML -> [{ anchor, title, text }]: one section per h1/h2 block, split further when long. Hidden mock-ups are skipped. */
+/**
+ * Page HTML -> [{ anchor, title, parent, text }]: one section per h1/h2 block, plus one per sub-topic, split further when long.
+ * A sub-topic is an <h3 id>, or a <div id> / <details id> with its own h3 / summary inside the block. Hidden mock-ups are skipped.
+ */
 export function sections(html) {
   const out = [];
-  const stack = [];                    // [{ tag, skip, before? }]
-  let cur = { anchor: '', title: '', text: '' };
+  const stack = [];                    // [{ tag, skip, before?, id?, sub? }]
+  let cur = { anchor: '', title: '', parent: '', text: '' };
+  let main = cur;                      // the h1/h2 block a sub-topic returns to
+  let next = '';                       // id waiting for its heading
   let anchor = '';
   let heading = null;                  // { tag, text } while inside a heading
   const flush = () => { if (cur.text.trim()) out.push(cur); };
@@ -90,22 +95,38 @@ export function sections(html) {
     if (t[1] === '/') {
       const i = stack.map((x) => x.tag).lastIndexOf(tag);
       const hidden = stack.some((x) => x.skip);
-      if (i >= 0) { if (stack[i].before !== undefined) anchor = stack[i].before; stack.length = i; }   // leaving a block with an id
+      if (i >= 0) {
+        const closed = stack.slice(i);
+        if (closed[0].before !== undefined) anchor = closed[0].before;   // leaving a block with an id
+        if (closed.some((x) => x.sub)) { flush(); cur = { ...main, text: '' }; }
+        if (closed.some((x) => x.id && x.id === next)) next = '';
+        stack.length = i;
+      }
       if (hidden) continue;
       if (heading && heading.tag === tag) {
         const text = decode(heading.text).trim();
         heading = null;
-        if (tag === 'h1' || tag === 'h2') { flush(); cur = { anchor, title: text, text: '' }; }
-        else cur.text += '\n' + text + '\n';
+        if (tag === 'h1' || tag === 'h2') { flush(); cur = main = { anchor, title: text, parent: '', text: '' }; next = ''; }
+        else if (next) {   // a sub-topic starts at this heading
+          flush();
+          cur = { anchor: next, title: text, parent: main.title, text: '' };
+          const box = stack.findLast((x) => x.id === next);
+          if (box) box.sub = true;
+          next = '';
+        } else cur.text += '\n' + text + '\n';
       } else if (tag === 'td' || tag === 'th') add(' | ');
       else if (BLOCK.has(tag)) add('\n');
       continue;
     }
-    const skip = SKIP.has(tag) || /\saria-hidden="true"/.test(t);
+    const skip = SKIP.has(tag) || /\saria-hidden="true"|\sclass="eyebrow"/.test(t);   // eyebrow: the small label above the next heading
     if (!VOID.has(tag) && !t.endsWith('/>')) stack.push({ tag, skip });
     if (stack.some((x) => x.skip)) continue;
-    const id = (tag === 'section' || tag === 'div') && t.match(/\sid="([\w-]+)"/);
-    if (id && !id[1].startsWith('s-') && !id[1].startsWith('p-') && !VOID.has(tag)) { stack[stack.length - 1].before = anchor; anchor = id[1]; }
+    const id = ['section', 'div', 'details', 'h3'].includes(tag) && t.match(/\sid="([\w-]+)"/);
+    if (id && !id[1].startsWith('s-') && !id[1].startsWith('p-')) {
+      if (tag === 'section' || tag === 'div') { stack[stack.length - 1].before = anchor; anchor = id[1]; }
+      if (tag !== 'section') next = id[1];
+      if (tag === 'div' || tag === 'details') stack[stack.length - 1].id = id[1];
+    }
     if (HEADING.has(tag)) heading = { tag, text: '' };
     else if (BLOCK.has(tag)) add('\n');
   }
@@ -122,7 +143,7 @@ function split(s) {
     buf += (buf ? '\n' : '') + line.slice(0, MAX_CHUNK);
   }
   if (buf) parts.push(buf);
-  return parts.map((text) => ({ anchor: s.anchor, title: s.title, text }));
+  return parts.map((text) => ({ anchor: s.anchor, title: s.title, parent: s.parent, text }));
 }
 
 async function readPage(env, path) {
@@ -139,7 +160,7 @@ export async function reindex(env) {
   for (const [key, path, pageTitle] of PAGES) {
     const chunks = sections(await readPage(env, path)).slice(0, MAX_CHUNKS_PER_PAGE);
     if (!chunks.length) continue;
-    const texts = chunks.map((c) => `${pageTitle} - ${c.title}\n${c.text}`);
+    const texts = chunks.map((c) => `${pageTitle} - ${c.parent ? c.parent + ' › ' : ''}${c.title}\n${c.text}`);
     const { data } = await env.AI.run(EMBED, { text: texts });
     await env.VEC.upsert(chunks.map((c, i) => ({
       id: `${key}#${i}`,
@@ -248,7 +269,8 @@ export async function chat(request, env, ctx) {
     const over = await overLimit(env, request);
     if (over) return json(429, { error: over });
     const { data } = await env.AI.run(EMBED, { text: [input.question] });
-    const { matches } = await env.VEC.query(data[0], { topK: 5, returnMetadata: 'all' });
+    // Sections are small, so read 8. With the buying document the numbers stay one digit (chat-widget.js reads one).
+    const { matches } = await env.VEC.query(data[0], { topK: 8, returnMetadata: 'all' });
     if (!matches.length) {   // brand new index: fill it now instead of waiting for the nightly run
       ctx.waitUntil(reindex(env).catch((e) => console.error('reindex', e.message)));
       return json(503, { error: 'indexing' });
