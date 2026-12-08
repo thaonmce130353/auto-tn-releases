@@ -89,7 +89,7 @@
   window.addEventListener('hashchange', unfold);
   document.addEventListener('DOMContentLoaded', unfold);   // this script runs before the page below it exists
   unfold();
-  // AI assistant on every page. ?chat=gemma tries the second model; the choice lasts for this browser tab.
+  // AI assistant on every page. ?chat=glm tries the other model; the choice lasts for this browser tab.
   try {
     var m = /[?&]chat=(\w+)/.exec(location.search);
     if (m) sessionStorage.setItem('tn-chat', m[1]);
