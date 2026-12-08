@@ -38,6 +38,7 @@
   code { background:#11111b; padding:1px 6px; border-radius:5px; font-size:14px; overflow-wrap:anywhere; }
   .note { border-left:3px solid var(--warn); padding:6px 12px; background:#2b2a22; border-radius:0 8px 8px 0; margin:12px 0; }
   .ok { color:var(--ok); } a { color:var(--acc); }
+  section[id], h3[id] { scroll-margin-top:110px; }
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@
     <div class="dl"><a class="btn" id="dl-btn" href="tn-extension-latest.zip">⬇️ Tải về tiện ích cho máy tính</a></div>
     <div class="meta" id="dl-meta">Luôn là bản mới nhất.</div>
 
-    <h3>Cài lần đầu (khoảng 3 phút)</h3>
+    <h3 id="pc-cai-dat">Cài lần đầu (khoảng 3 phút)</h3>
     <ol>
       <li><b>Tải file zip</b> ở nút trên, rồi <b>giải nén</b> (chuột phải → Extract All / Giải nén) vào một thư mục cố định, ví dụ <code>D:\AutoTN</code>.<br><span class="meta">Đừng xóa hoặc đổi tên thư mục này sau khi cài, nếu không tiện ích sẽ biến mất.</span></li>
       <li>Mở trang quản lý tiện ích: gõ <code>chrome://extensions</code> vào thanh địa chỉ (Edge thì gõ <code>edge://extensions</code>) rồi nhấn Enter.</li>
@@ -72,7 +73,7 @@
       <li>Trong bảng điều khiển, chọn tab <b>⚙️ Cài đặt</b> → ô <b>🔑 Bản quyền</b> → dán key → bấm <b>Kích hoạt</b>. Khi thấy <span class="ok">✅ Đã kích hoạt</span> là xong.</li>
     </ol>
 
-    <h3>Để game không bị ngắt khi bạn chuyển sang tab khác (làm một lần)</h3>
+    <h3 id="pc-giu-ket-noi">Để game không bị ngắt khi bạn chuyển sang tab khác (làm một lần)</h3>
     <p>Chrome và Edge có thể tự "cho ngủ" tab đang ẩn để tiết kiệm máy. Tab game bị ngủ thì game mất kết nối và Auto dừng. Hãy cho trình duyệt biết hai địa chỉ game luôn phải hoạt động:</p>
     <ol>
       <li>Mở trang cài đặt hiệu suất: <b>Edge</b> gõ <code>edge://settings/system/managePerformance</code>, <b>Chrome</b> gõ <code>chrome://settings/performance</code> vào thanh địa chỉ rồi nhấn Enter.</li>
@@ -81,7 +82,7 @@
     </ol>
     <p class="meta">Nếu không làm bước này, gói có tự vào lại (Dùng thử, Pro, Max) vẫn tự vào lại game sau khi tab bị ngủ, nhưng Auto sẽ dừng trong lúc đó.</p>
 
-    <h3>Cập nhật sau này</h3>
+    <h3 id="pc-cap-nhat">Cập nhật sau này</h3>
     <ul>
       <li><b>Từ bản 1.1.21, bạn chỉ cài tiện ích MỘT lần.</b> Mỗi lần mở hoặc tải lại trang game, tiện ích tự lấy bản mới nhất từ máy chủ (cần có mạng). Không phải tải zip, giải nén hay nạp lại tiện ích nữa.</li>
       <li><b>Đang dùng gói cũ (trước 1.1.21)?</b> Cài lại một lần duy nhất: tải zip mới ở nút trên, giải nén đè vào thư mục cũ, mở <code>chrome://extensions</code>, bấm biểu tượng 🔄 trên tiện ích, rồi tải lại trang game. Từ đó trở đi tự cập nhật.</li>
@@ -93,7 +94,7 @@
     <h2>📱 Cài trên iPhone (Safari)</h2>
     <p class="meta">Làm một lần khoảng 10 phút. Bạn cần cài app <b>Userscripts</b> (miễn phí trên App Store, có nút tải ngay ở bước 1) để Safari chạy được công cụ.</p>
     <div class="dl"><a class="btn" href="https://youtube.com/shorts/N8UE0OmwteE" target="_blank" rel="noopener">▶️ Xem video hướng dẫn cài trên iPhone</a></div>
-    <h3>Cài lần đầu</h3>
+    <h3 id="iphone-cai-dat">Cài lần đầu</h3>
     <ol>
       <li><b>Cài app Userscripts</b> (miễn phí) từ App Store:
         <div class="dl"><a class="btn" href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">⬇️ Mở Userscripts trên App Store</a></div>
@@ -107,7 +108,7 @@
       <li><b>Đóng hẳn Safari</b> (vuốt tắt hẳn app), mở lại, vào <code>tiennghich.joyplay.vn/play</code> và đăng nhập nhân vật. Nút ⚡ sẽ hiện trên màn hình.</li>
       <li>Chạm ⚡ → tab <b>⚙️ Cài đặt</b> → ô <b>Bản quyền</b> → dán key → <b>Kích hoạt</b>.</li>
     </ol>
-    <h3>Cập nhật sau này</h3>
+    <h3 id="iphone-cap-nhat">Cập nhật sau này</h3>
     <p><b>Tính năng mới tự cập nhật.</b> Khi bản mới ở trang <a href="/phien-ban.html">Lịch sử phiên bản</a> có nhãn <b>iPhone: chạy lại phím tắt</b> (hoặc người bán báo có bản mới của ứng dụng): chạy lại phím tắt, đóng hẳn Safari rồi mở lại.</p>
     <div class="note"><b>Quan trọng:</b> khi Auto đang chạy, hãy giữ iPhone <b>không khóa màn hình</b> và để Safari ở phía trước. Safari tự dừng khi màn hình khóa, nên Auto cũng dừng theo. Muốn chạy lâu: vào <i>Cài đặt → Màn hình &amp; Độ sáng → Tự động khóa → Không bao giờ</i> và cắm sạc.</div>
   </section>
@@ -128,7 +129,7 @@
       <li>Chạm ⚡ → tab <b>⚙️ Cài đặt</b> → ô <b>Bản quyền</b> → dán key → <b>Kích hoạt</b>.</li>
     </ol>
 
-    <h3>Cập nhật sau này</h3>
+    <h3 id="android-cap-nhat">Cập nhật sau này</h3>
     <p><b>Tính năng mới tự cập nhật</b>, bạn chỉ cần tải lại trang game. Khi bản mới ở trang <a href="/phien-ban.html">Lịch sử phiên bản</a> có nhãn <b>Android: làm mới script</b> (hoặc người bán báo có bản mới của ứng dụng), hãy làm mới script rồi tải lại trang game:</p>
     <ul>
       <li><b>Firefox:</b> bấm <b>⋮</b> → <b>Add-ons</b> → <b>Violentmonkey</b> → biểu tượng <b>⚙</b> → bấm nút làm mới <b>⟳</b>.</li>
@@ -158,7 +159,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="gap-loi">
     <h2>🔧 Gặp lỗi?</h2>
     <ul>
       <li><b>Không thấy bảng điều khiển ⚡:</b> tải lại trang game. Trên máy tính, kiểm tra tiện ích đang bật ở trang <code>chrome://extensions</code>. Trên iPhone, kiểm tra <i>Cài đặt → Safari → Tiện ích mở rộng → Userscripts</i>: <code>tiennghich.joyplay.vn</code> và <b>Các trang web khác</b> đều phải là <b>Cho phép</b>. Trên Android, mở Violentmonkey trong Firefox và kiểm tra tiện ích đang bật, rồi tới danh sách script xem "Auto Tiên Nghịch Mobile" có đang bật không.</li>
@@ -171,7 +172,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="can-biet">
     <h2>ℹ️ Cần biết</h2>
     <ul>
       <li>Mỗi key gắn với <b>nhân vật game đầu tiên</b> kích hoạt, và dùng tối đa <b>2 thiết bị</b>. Mỗi lúc chỉ 1 thiết bị chạy được: kích hoạt thêm máy mới thì máy cũ sẽ dừng.</li>

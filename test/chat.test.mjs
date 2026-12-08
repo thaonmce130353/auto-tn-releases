@@ -20,6 +20,20 @@ test('the real pages give small sections with prices, and no scripts or mock-ups
   }
 });
 
+test('each sub-topic is its own section with its own link', () => {
+  const home = sections(page('index.html'));
+  const trial = home.find((s) => s.anchor === 'dung-thu');
+  assert.deepEqual([trial.title, trial.parent], ['🧪 Nhận key dùng thử qua Bot Zalo', 'Chọn gói phù hợp']);
+  assert.match(trial.text, /dấu chấm/);
+  assert.doesNotMatch(trial.text, /120\.000đ|Liên hệ/);
+  const faq = home.filter((s) => s.anchor.startsWith('hoi-dap-'));
+  assert.equal(faq.length, page('index.html').match(/<details id="hoi-dap-/g).length);
+  const update = sections(page('huong-dan.html')).find((s) => s.anchor === 'iphone-cap-nhat');
+  assert.deepEqual([update.title, update.parent], ['Cập nhật sau này', '📱 Cài trên iPhone (Safari)']);
+  const nested = sections('<section id="a"><h2>A</h2><div id="b"><h3>B</h3><p>in</p></div><p>after</p><div id="c"><p>no heading</p></div><h3>D</h3></section>');
+  assert.deepEqual(nested.map((s) => [s.anchor, s.title, s.text]), [['b', 'B', 'in'], ['a', 'A', 'after\nno heading\nD']]);
+});
+
 const env = (over = {}) => {
   const counts = {};
   const db = { prepare: (sql) => ({ bind: (...a) => ({

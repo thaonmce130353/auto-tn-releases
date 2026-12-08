@@ -80,6 +80,15 @@
     for (var i = 0; i < anchors.length; i++) anchors[i].className = (anchors[i].getAttribute('data-home') ? 'home ' : '') + (i === idx ? 'on' : '');
   }
   window.tnNavSync = sync;
+  // A link to a folded answer (#id on a <details>, e.g. from the AI assistant) opens it.
+  function unfold() {
+    var t = document.getElementById(location.hash.slice(1));
+    var d = t && t.closest('details');
+    if (d && !d.open) { d.open = true; t.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', unfold);
+  document.addEventListener('DOMContentLoaded', unfold);   // this script runs before the page below it exists
+  unfold();
   // AI assistant on every page. ?chat=gemma tries the second model; the choice lasts for this browser tab.
   try {
     var m = /[?&]chat=(\w+)/.exec(location.search);
