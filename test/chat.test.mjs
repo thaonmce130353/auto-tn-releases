@@ -88,6 +88,22 @@ test('a buying question reads the buying facts first, without FAQ chunks', async
   assert.deepEqual(first.sources.map((s) => s.url), [SHOP_DOC.url, '/#bang-gia']);
 });
 
+test('a follow-up is searched together with the question before it', async () => {
+  const embedded = [];
+  let system = '';
+  const hit = (id) => ({ id, metadata: { text: id, title: id, url: '/#' + id } });
+  const e = env({ VEC: { query: async (v) => ({ matches: Array.from({ length: 8 }, (_, i) => hit(v[0] + '-' + i)) }) } });
+  const run = e.AI.run;
+  e.AI.run = async (m, i) => {
+    if (i.text) { embedded.push(...i.text); return { data: i.text.map((_, n) => [n]) }; }
+    system = i.messages[0].content;
+    return run(m, i);
+  };
+  await (await ask(e, { question: 'Tôi xài iPhone', history: [{ role: 'user', content: 'Cập nhật thế nào?' }, { role: 'assistant', content: 'x' }] })).text();
+  assert.deepEqual(embedded, ['Cập nhật thế nào?\nTôi xài iPhone', 'Tôi xài iPhone']);
+  assert.ok(system.includes('[1] 0-0') && system.includes('[2] 1-0') && system.includes('[8] 1-3') && system.includes('[9] ' + SHOP_DOC.text));
+});
+
 test('rejects bad input, other origins and over-limit visitors before calling the model', async () => {
   const never = { run: async () => { throw new Error('must not run'); } };
   assert.equal((await ask(env({ AI: never }), { question: '' })).status, 400);
