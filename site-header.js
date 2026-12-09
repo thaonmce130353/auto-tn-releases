@@ -11,7 +11,8 @@
     ['/#bang-gia', 'Mua key'],
     ['/huong-dan.html', 'Hướng dẫn cài đặt'],
     ['/su-dung.html', 'Cách dùng'],
-    ['/phien-ban.html', 'Lịch sử phiên bản']
+    ['/phien-ban.html', 'Lịch sử phiên bản'],
+    ['/mua-goi.html#invite', '🎁 Mời bạn']
   ];
   // Contact links shown in the bar at the bottom of phone screens (same addresses as the contact panel in index.html).
   var TRIAL_URL = '/#dung-thu';
@@ -30,7 +31,7 @@
     '#tn-burger,#tn-drawer,#tn-scrim{display:none}' +
     '#tn-contact-bar{display:none}' +
     // The drawer and scrim live outside the header: the header's z-index/backdrop-filter would trap a fixed child under the chat button.
-    '@media(max-width:720px){#tn-site-header .in{padding:6px 10px;flex-wrap:nowrap}#tn-site-header nav{display:none}' +
+    '@media(max-width:1024px){#tn-site-header .in{padding:6px 10px;flex-wrap:nowrap}#tn-site-header nav{display:none}' +
     '#tn-burger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:2px;border:1px solid #45475a;border-radius:10px;background:#1e1e2e;color:#cdd6f4;font:22px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '#tn-burger:focus-visible,#tn-drawer a:focus-visible,#tn-drawer button:focus-visible{outline:2px solid #cba6f7;outline-offset:2px}' +
     '#tn-site-header .brand{order:1;margin-right:0}' +
@@ -44,7 +45,7 @@
     'html.tn-menu-open{overflow:hidden}' +
     'html.tn-menu-open #tn-scrim{opacity:1;visibility:visible;transition:opacity .2s}' +
     'html.tn-menu-open #tn-drawer{transform:none;visibility:visible;transition:transform .22s ease}}' +
-    '@media(max-width:720px) and (prefers-reduced-motion:reduce){#tn-scrim,#tn-drawer{transition:none!important}}' +
+    '@media(max-width:1024px) and (prefers-reduced-motion:reduce){#tn-scrim,#tn-drawer{transition:none!important}}' +
     '@media(max-width:640px){#tn-contact-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(17,17,27,.96);border-top:1px solid #313244;font:700 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '#tn-contact-bar a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;text-decoration:none;padding:0 14px;color:#cdd6f4;border:1px solid #45475a}' +
     '#tn-contact-bar a.main{flex:1;background:linear-gradient(120deg,#cba6f7,#89b4fa);color:#11111b;border-color:transparent}' +
@@ -61,7 +62,7 @@
     var a = document.createElement('a'); a.href = l[0];
     a.textContent = l[1]; nav.appendChild(a);
   });
-  // Phones (<=720px): a burger button opens the same links as a left drawer.
+  // Phones (<=1024px): a burger button opens the same links as a left drawer.
   var burger = document.createElement('button'); burger.id = 'tn-burger'; burger.type = 'button';
   burger.textContent = '☰'; burger.setAttribute('aria-label', 'Mở menu'); burger.setAttribute('aria-controls', 'tn-drawer'); burger.setAttribute('aria-expanded', 'false');
   inner.append(burger, brand, nav); h.appendChild(inner);
@@ -85,7 +86,7 @@
   scrim.addEventListener('click', function () { setMenu(false); });
   drawer.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) setMenu(false); });   // also closes for same-page #anchor links
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('tn-menu-open')) setMenu(false); });
-  window.addEventListener('resize', function () { if (window.innerWidth > 720 && root.classList.contains('tn-menu-open')) setMenu(false); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 1024 && root.classList.contains('tn-menu-open')) setMenu(false); });
   var bar = document.createElement('div'); bar.id = 'tn-contact-bar';
   // The trial button goes to the steps on the landing page first: the bot itself does not say what to send.
   [[TRIAL_URL, '🧪 Dùng thử', 'main'], [ZALO_URL, 'Zalo', ''], [FACEBOOK_URL, 'Facebook', '']].forEach(function (c) {
@@ -99,7 +100,7 @@
   function sync() {
     var idx = 0;
     if (/^\/(hoan-tien|rieng-tu)(\.html)?\/?$/.test(location.pathname)) idx = -1;
-    else if (/^\/mua-goi(\.html)?\/?$/.test(location.pathname)) idx = 2;
+    else if (/^\/mua-goi(\.html)?\/?$/.test(location.pathname)) idx = location.hash === '#invite' ? 6 : 2;
     else if (onGuide()) idx = 3;
     else if (onManual()) idx = 4;
     else if (onVersions()) idx = 5;
