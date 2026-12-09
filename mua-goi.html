@@ -336,10 +336,11 @@
       $('key-box').hidden = !o.key; $('new-key').textContent = o.key || '';
       var gone = !!o.key_hidden;   // the server stops sending a new key 7 days after payment
       var until = o.license_expires_at ? 'Dùng đến ngày ' + date(o.license_expires_at) + '.' : 'Thời gian tính từ lần kích hoạt đầu tiên.';
+      var bonus = o.referral_bonus_days && !o.key_gone ? ' 🎁 Đã cộng thêm ' + o.referral_bonus_days + ' ngày thưởng nhờ mã giới thiệu.' : '';
       $('done-text').textContent = o.key_gone ? 'Key này đã bị thu hồi hoặc không còn tồn tại. Nhắn người bán (Zalo hoặc Facebook) kèm mã đơn.'
         : gone ? 'Key chỉ hiện trên trang này trong 7 ngày sau khi mua. Mất key? Nhắn người bán kèm mã đơn.'
-        : o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until
-        : 'Key của bạn đã có gói ' + NAMES[o.plan] + '. ' + until + ' Giữ nguyên key, chỉ cần tải lại trang game.';
+        : o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until + bonus
+        : 'Key của bạn đã có gói ' + NAMES[o.plan] + '. ' + until + bonus + ' Giữ nguyên key, chỉ cần tải lại trang game.';
       setState('ok', '✅ Đã nhận thanh toán');
       if (o.key && !invited[o.code]) { invited[o.code] = true; showInvite(o.key, $('done-ref-link'), $('done-ref')); }
     } else if (o.status === 'processing') setState('wait', '⏳ Đã nhận tiền, đang cập nhật key…');
