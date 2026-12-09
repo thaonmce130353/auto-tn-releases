@@ -25,7 +25,7 @@
   main .plans label b { margin-right:auto; }
   main .plans input:checked ~ span { color:var(--ok); font-weight:700; }
   main input[type=text] { width:100%; min-height:48px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--txt); font:16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main #key { font-family:ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; }
+  main #key, main #ref, main #inv-key { font-family:ui-monospace,Menlo,Consolas,monospace; text-transform:uppercase; }
   main button, main .btn { display:flex; width:100%; align-items:center; justify-content:center; min-height:48px; margin-top:12px; padding:10px 16px; border:1px solid transparent; border-radius:10px; background:var(--acc); color:#1e1e2e; font:700 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-decoration:none; cursor:pointer; }
   main button.ghost, main .btn.ghost { background:transparent; color:var(--txt); border-color:var(--line); }
   main button:disabled { opacity:.55; cursor:default; }
@@ -69,6 +69,9 @@
         <input type="text" id="name" maxlength="40" autocomplete="nickname" placeholder="Tên Zalo hoặc tên nhân vật" aria-label="Tên của bạn">
         <p class="dim" style="margin:6px 0 0">Giúp người bán tìm đúng key khi bạn cần hỗ trợ.</p>
       </div>
+      <p style="margin:14px 0 6px">Mã giới thiệu <span class="dim">(không bắt buộc)</span></p>
+      <input type="text" id="ref" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GTXXXXXX" aria-label="Mã giới thiệu">
+      <p class="dim" style="margin:6px 0 0">Bạn bè giới thiệu? Nhập mã: khi bạn thanh toán lần đầu, cả hai cùng được cộng 3 ngày.</p>
       <button type="submit" id="check">Tiếp tục</button>
       <p class="msg" id="form-msg" role="alert"></p>
     </section>
@@ -106,6 +109,11 @@
         <p class="dim"><b>Hãy lưu key ngay</b> (ghi chú hoặc chụp màn hình): trang này chỉ hiện key trong 7 ngày. Không chia sẻ key cho người khác.</p>
         <a class="btn ghost" href="/huong-dan.html">📖 Hướng dẫn cài đặt</a>
       </div>
+      <div id="done-ref" hidden>
+        <p>🎁 <b>Mời bạn bè:</b> bạn của bạn thanh toán lần đầu bằng link này thì cả hai cùng được cộng 3 ngày.</p>
+        <div class="key" id="done-ref-link"></div>
+        <button type="button" data-copy="done-ref-link">Chép link giới thiệu</button>
+      </div>
     </div>
     <p class="dim">Đơn hàng: <b id="order-code"></b>. Giữ lại đường link của đơn để xem lại kết quả.</p>
     <button type="button" class="ghost" id="copy-link">Chép link đơn hàng</button>
@@ -115,6 +123,19 @@
   <section class="card" id="history" hidden>
     <h2>Đơn trên máy này</h2>
     <div id="orders"></div>
+  </section>
+
+  <section class="card" id="invite">
+    <h2>🎁 Giới thiệu bạn bè</h2>
+    <p>Bạn bè thanh toán lần đầu bằng link của bạn thì <b>cả hai cùng được cộng 3 ngày</b> (tối đa 10 lượt cho mỗi key). Nhập key của bạn để lấy link.</p>
+    <input type="text" id="inv-key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TN-XXXXX-XXXXX-XXXXX-XXXXX" aria-label="Key của bạn">
+    <button type="button" id="inv-get">Lấy link giới thiệu</button>
+    <p class="msg" id="inv-msg" role="alert"></p>
+    <div id="inv-out" hidden>
+      <div class="key" id="inv-link"></div>
+      <button type="button" data-copy="inv-link">Chép link giới thiệu</button>
+      <p class="dim" id="inv-used"></p>
+    </div>
   </section>
 
   <p class="dim">Cần hỗ trợ: nhắn <a href="https://zaloapp.com/qr/p/zqr8n3w6dsn1" target="_blank" rel="noopener">Zalo</a> hoặc <a href="https://www.facebook.com/auto.tien.nghich.online" target="_blank" rel="noopener">Facebook</a>, kèm mã đơn.</p>
@@ -127,6 +148,7 @@
   var STORE = 'tnOrders', OLD_STORE = 'tnLastOrder', KEEP = 5;   // order links remembered in this browser only
   var LABELS = { pending: '⏳ Chờ thanh toán', processing: '⏳ Đang cập nhật', paid: '✅ Đã thanh toán', review: '🔎 Chờ kiểm tra', expired: '⌛ Hết hạn', cancelled: '✖ Đã hủy' };
   var checked = {};   // order id -> true once asked on this page load
+  var invited = {};   // order code -> true once its invite link was asked for
   var NET_ERR = 'Không kết nối được máy chủ. Kiểm tra mạng và mở trang tại autotiennghich.online rồi thử lại.';
   function $(id) { return document.getElementById(id); }
   var money = function (n) { return Number(n).toLocaleString('vi-VN') + 'đ'; };
@@ -205,7 +227,10 @@
     document.head.appendChild(s);
   }
   var selected = function () { var r = document.querySelector('input[name=plan]:checked'); return r ? r.value : null; };
-  var request = function () { var key = $('key').value.trim(); return { plan: selected(), key: key || undefined, name: (!key && $('name').value.trim()) || undefined }; };
+  var request = function () { var key = $('key').value.trim(); return { plan: selected(), key: key || undefined, name: (!key && $('name').value.trim()) || undefined, ref: $('ref').value.trim().toUpperCase() || undefined }; };
+  var INVITE = 'https://autotiennghich.online/mua-goi.html?ref=';
+  var wantRef = /[?&]ref=(GT[A-HJ-NP-Z2-9]{6})(?![A-Za-z0-9])/i.exec(location.search);   // a friend's link fills the code in
+  if (wantRef) $('ref').value = wantRef[1].toUpperCase();
 
   // A button that is waiting for the server: spinner, its own wording, and no second press.
   function busy(button, text) {
@@ -251,7 +276,7 @@
     api('/quote', body).then(function (q) {
       if (mine !== seq) return;
       if (!q.ok) { $('form-msg').textContent = q.message || NET_ERR; return; }
-      quoted = { text: describe(q) + ' Số tiền: ' + money(q.amount) + '.', body: body };
+      quoted = { text: describe(q) + ' Số tiền: ' + money(q.amount) + '.' + (body.ref ? ' Mã giới thiệu ' + body.ref + ' được kiểm tra khi tạo mã QR; hợp lệ thì bạn được cộng thêm 3 ngày.' : ''), body: body };
       location.hash = 'xac-nhan';   // the next step (hashchange); the phone's Back button returns here
     }).catch(function () { $('form-msg').textContent = NET_ERR; }).then(function () { busy($('check')); });
   });
@@ -268,12 +293,29 @@
     if (siteKey) body.turnstile = token;
     busy($('buy'), 'Đang tạo mã QR…'); $('buy-msg').textContent = '';
     api('/orders', body).then(function (o) {
-      if (!o.ok) { $('buy-msg').textContent = o.message || NET_ERR; return; }
+      if (!o.ok) { $('buy-msg').textContent = (o.message || NET_ERR) + (/^(bad_ref|ref_)/.test(o.error || '') ? ' Bấm "← Đổi gói hoặc key" để sửa hoặc xóa mã giới thiệu rồi mua tiếp.' : ''); return; }
       writeOrders([{ id: o.order_id, code: o.code, plan: o.plan, at: Date.now(), status: 'pending' }].concat(readOrders()));
-      $('key').value = ''; $('name-box').hidden = false; quoted = null;
+      $('key').value = ''; $('ref').value = ''; $('name-box').hidden = false; quoted = null;
       history.replaceState(null, '', '#don=' + o.order_id);   // replaces the confirm step: Back must not lead to a second order
       route();
     }).catch(function () { $('buy-msg').textContent = NET_ERR; }).then(function () { busy($('buy')); resetCaptcha(); });
+  });
+
+  // ---------- invite link ----------
+  // The server makes the code on the first request; the key is the proof it is yours, so it is only sent, never stored here.
+  function showInvite(key, linkEl, boxEl, usedEl, msgEl) {
+    return api('/referral', { key: key }).then(function (j) {
+      if (!j.ok) { if (msgEl) msgEl.textContent = j.message || NET_ERR; return; }
+      linkEl.textContent = INVITE + j.code; boxEl.hidden = false;
+      if (usedEl) usedEl.textContent = 'Mã ' + j.code + ' · đã có ' + j.used + '/' + j.cap + ' lượt thưởng.';
+    }).catch(function () { if (msgEl) msgEl.textContent = NET_ERR; });
+  }
+  $('inv-get').addEventListener('click', function () {
+    var key = $('inv-key').value.trim();
+    $('inv-msg').textContent = ''; $('inv-out').hidden = true;
+    if (!key) { $('inv-msg').textContent = 'Nhập key của bạn để lấy link.'; return; }
+    busy($('inv-get'), 'Đang lấy link…');
+    showInvite(key, $('inv-link'), $('inv-out'), $('inv-used'), $('inv-msg')).then(function () { busy($('inv-get')); });
   });
 
   // ---------- one order ----------
@@ -299,6 +341,7 @@
         : o.key ? 'Gói ' + NAMES[o.plan] + '. ' + until
         : 'Key của bạn đã có gói ' + NAMES[o.plan] + '. ' + until + ' Giữ nguyên key, chỉ cần tải lại trang game.';
       setState('ok', '✅ Đã nhận thanh toán');
+      if (o.key && !invited[o.code]) { invited[o.code] = true; showInvite(o.key, $('done-ref-link'), $('done-ref')); }
     } else if (o.status === 'processing') setState('wait', '⏳ Đã nhận tiền, đang cập nhật key…');
     else if (o.status === 'review') setState('wait', '🔎 Đơn cần người bán kiểm tra. Nhắn Zalo hoặc Facebook kèm mã đơn và ảnh chuyển khoản.');
     else if (o.status === 'expired') setState('bad', 'Đơn đã hết hạn. Chưa chuyển tiền thì đừng chuyển nữa, hãy tạo đơn khác.');
@@ -339,6 +382,7 @@
     $('buy-msg').textContent = '';
     if (confirming) { $('quote-text').textContent = quoted.text; showCaptcha(); }
     window.scrollTo(0, 0);
+    $('invite').hidden = !!id || confirming;
     if (id || confirming) $('history').hidden = true;
     else { drawOrders(); refreshOrders(); }
     if (!id) return;
