@@ -4,14 +4,14 @@
   var onGuide = function () { return window.__tnGuide === true || /^\/huong-dan(\.html)?\/?$/.test(location.pathname); };
   var onManual = function () { return /^\/su-dung(\.html)?\/?$/.test(location.pathname); };
   var onVersions = function () { return /^\/phien-ban(\.html)?\/?$/.test(location.pathname); };
-  // [address, label on wide screens, short label on phones]. The order is used by sync() below.
+  // [address, label]. The order is used by sync() below; the same list feeds the wide-screen nav and the phone drawer.
   var links = [
-    ['/', 'Giới thiệu', ''],
-    ['/#tinh-nang', 'Tính năng', 'Tính năng'],
-    ['/#bang-gia', 'Mua key', 'Mua key'],
-    ['/huong-dan.html', 'Hướng dẫn cài đặt', 'Cài đặt'],
-    ['/su-dung.html', 'Cách dùng', 'Cách dùng'],
-    ['/phien-ban.html', 'Lịch sử phiên bản', 'Phiên bản']
+    ['/', 'Giới thiệu'],
+    ['/#tinh-nang', 'Tính năng'],
+    ['/#bang-gia', 'Mua key'],
+    ['/huong-dan.html', 'Hướng dẫn cài đặt'],
+    ['/su-dung.html', 'Cách dùng'],
+    ['/phien-ban.html', 'Lịch sử phiên bản']
   ];
   // Contact links shown in the bar at the bottom of phone screens (same addresses as the contact panel in index.html).
   var TRIAL_URL = '/#dung-thu';
@@ -27,10 +27,24 @@
     '#tn-site-header nav a{color:#bac2de;text-decoration:none;padding:10px 12px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center}' +
     '#tn-site-header nav a:hover,#tn-site-header nav a:focus{background:#27273a;color:#fff}' +
     '#tn-site-header nav a.on{color:#cba6f7;font-weight:700}' +
-    '#tn-site-header nav .s{display:none}' +
+    '#tn-burger,#tn-drawer,#tn-scrim{display:none}' +
     '#tn-contact-bar{display:none}' +
-    '@media(max-width:560px){#tn-site-header .in{padding:6px 10px}#tn-site-header nav{width:100%;flex-wrap:nowrap}#tn-site-header nav a{flex:1 1 auto;justify-content:center;white-space:nowrap;padding:9px 4px;font-size:14px}#tn-site-header nav a.home{display:none}#tn-site-header nav .l{display:none}#tn-site-header nav .s{display:inline}}' +
-    '@media(max-width:380px){#tn-site-header .in{padding:6px}#tn-site-header nav{gap:0}#tn-site-header nav a{padding:9px 2px;font-size:13px}}' +
+    // The drawer and scrim live outside the header: the header's z-index/backdrop-filter would trap a fixed child under the chat button.
+    '@media(max-width:720px){#tn-site-header .in{padding:6px 10px;flex-wrap:nowrap}#tn-site-header nav{display:none}' +
+    '#tn-burger{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:2px;border:1px solid #45475a;border-radius:10px;background:#1e1e2e;color:#cdd6f4;font:22px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+    '#tn-burger:focus-visible,#tn-drawer a:focus-visible,#tn-drawer button:focus-visible{outline:2px solid #cba6f7;outline-offset:2px}' +
+    '#tn-site-header .brand{order:1;margin-right:0}' +
+    '#tn-scrim{display:block;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}' +
+    '#tn-drawer{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:100;width:min(82vw,300px);padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#181825;border-right:1px solid #313244;box-shadow:8px 0 30px rgba(0,0,0,.5);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transform:translateX(-102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;overflow-y:auto;overscroll-behavior:contain}' +
+    '#tn-drawer .top{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 10px;font-weight:800;color:#cdd6f4}' +
+    '#tn-drawer .top button{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#bac2de;font-size:22px;cursor:pointer}' +
+    '#tn-drawer a{color:#bac2de;text-decoration:none;padding:12px 14px;border-radius:10px;min-height:48px;display:flex;align-items:center}' +
+    '#tn-drawer a:active{background:#27273a;color:#fff}' +
+    '#tn-drawer a.on{color:#cba6f7;font-weight:700;background:#27273a}' +
+    'html.tn-menu-open{overflow:hidden}' +
+    'html.tn-menu-open #tn-scrim{opacity:1;visibility:visible;transition:opacity .2s}' +
+    'html.tn-menu-open #tn-drawer{transform:none;visibility:visible;transition:transform .22s ease}}' +
+    '@media(max-width:720px) and (prefers-reduced-motion:reduce){#tn-scrim,#tn-drawer{transition:none!important}}' +
     '@media(max-width:640px){#tn-contact-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(17,17,27,.96);border-top:1px solid #313244;font:700 15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '#tn-contact-bar a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;text-decoration:none;padding:0 14px;color:#cdd6f4;border:1px solid #45475a}' +
     '#tn-contact-bar a.main{flex:1;background:linear-gradient(120deg,#cba6f7,#89b4fa);color:#11111b;border-color:transparent}' +
@@ -45,13 +59,33 @@
   var nav = document.createElement('nav'); nav.setAttribute('aria-label', 'Menu');
   links.forEach(function (l) {
     var a = document.createElement('a'); a.href = l[0];
-    var long = document.createElement('span'); long.className = 'l'; long.textContent = l[1];
-    var short = document.createElement('span'); short.className = 's'; short.textContent = l[2];
-    if (!l[2]) a.setAttribute('data-home', '1');   // on phones the brand name is the home link
-    a.append(long, short); nav.appendChild(a);
+    a.textContent = l[1]; nav.appendChild(a);
   });
-  inner.append(brand, nav); h.appendChild(inner);
+  // Phones (<=720px): a burger button opens the same links as a left drawer.
+  var burger = document.createElement('button'); burger.id = 'tn-burger'; burger.type = 'button';
+  burger.textContent = '☰'; burger.setAttribute('aria-label', 'Mở menu'); burger.setAttribute('aria-controls', 'tn-drawer'); burger.setAttribute('aria-expanded', 'false');
+  inner.append(burger, brand, nav); h.appendChild(inner);
   document.body.insertBefore(h, document.body.firstChild);
+  var scrim = document.createElement('div'); scrim.id = 'tn-scrim';
+  var drawer = document.createElement('div'); drawer.id = 'tn-drawer'; drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-label', 'Menu');
+  var dTop = document.createElement('div'); dTop.className = 'top';
+  var tt = document.createElement('span'); tt.textContent = '⚡ Auto Tiên Nghịch';
+  var closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.textContent = '✕'; closeBtn.setAttribute('aria-label', 'Đóng menu');
+  dTop.append(tt, closeBtn); drawer.appendChild(dTop);
+  links.forEach(function (l) { var a = document.createElement('a'); a.href = l[0]; a.textContent = l[1]; drawer.appendChild(a); });
+  document.body.append(scrim, drawer);
+  var root = document.documentElement;
+  function setMenu(open) {
+    root.classList.toggle('tn-menu-open', open);
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) closeBtn.focus(); else if (document.activeElement && drawer.contains(document.activeElement)) burger.focus();
+  }
+  burger.addEventListener('click', function () { setMenu(true); });
+  closeBtn.addEventListener('click', function () { setMenu(false); });
+  scrim.addEventListener('click', function () { setMenu(false); });
+  drawer.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) setMenu(false); });   // also closes for same-page #anchor links
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('tn-menu-open')) setMenu(false); });
+  window.addEventListener('resize', function () { if (window.innerWidth > 720 && root.classList.contains('tn-menu-open')) setMenu(false); });
   var bar = document.createElement('div'); bar.id = 'tn-contact-bar';
   // The trial button goes to the steps on the landing page first: the bot itself does not say what to send.
   [[TRIAL_URL, '🧪 Dùng thử', 'main'], [ZALO_URL, 'Zalo', ''], [FACEBOOK_URL, 'Facebook', '']].forEach(function (c) {
@@ -61,7 +95,7 @@
   });
   document.body.appendChild(bar);
   // Highlight: the guide page, or on the landing page the section that is currently at the top (scroll spy).
-  var anchors = nav.querySelectorAll('a');
+  var anchors = [].slice.call(nav.querySelectorAll('a')), dAnchors = [].slice.call(drawer.querySelectorAll('a'));
   function sync() {
     var idx = 0;
     if (/^\/(hoan-tien|rieng-tu)(\.html)?\/?$/.test(location.pathname)) idx = -1;
@@ -77,7 +111,7 @@
       if (y >= ft && (ft > bt || y < bt)) idx = 1;           // the section that started last wins, whatever their order on the page
       else if (y >= bt) idx = 2;
     }
-    for (var i = 0; i < anchors.length; i++) anchors[i].className = (anchors[i].getAttribute('data-home') ? 'home ' : '') + (i === idx ? 'on' : '');
+    for (var i = 0; i < anchors.length; i++) { var c = i === idx ? 'on' : ''; anchors[i].className = c; dAnchors[i].className = c; }
   }
   window.tnNavSync = sync;
   // A link to a folded answer (#id on a <details>, e.g. from the AI assistant) opens it.
