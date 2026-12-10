@@ -34,6 +34,8 @@
   .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:99px; background:var(--acc); color:#1e1e2e; }
   .tag.up { background:#2b2a22; color:var(--warn); border:1px solid #4a4630; } .tag.no { background:#1f2b25; color:var(--ok); border:1px solid #2f4a3a; }
   .note { margin:6px 0 0; } .how { margin:8px 0 0; color:var(--dim); font-size:14px; }
+  ul.how { padding-left:0; list-style:none; } ul.how li { margin:4px 0; }
+  .tag.must { background:#33222a; color:#f38ba8; border:1px solid #5a3844; }
   .btn { display:inline-block; background:var(--acc); color:#1e1e2e; font-weight:700; padding:12px 18px; border-radius:10px; text-decoration:none; margin-top:12px; }
   .meta { color:var(--dim); font-size:14px; } a { color:var(--acc); }
 </style>
@@ -55,9 +57,20 @@
 <script>
 (function () {
   var box = document.getElementById('list');
+  // Same steps as the Zalo group notice (auto-tn-server lib/zalo.js).
+  function steps(min, shell) {
+    var ul = document.createElement('ul'); ul.className = 'how';
+    var lines = min ? ['⚠️ Bản cũ hơn v' + min + ' sẽ không dùng được cho tới khi cập nhật.'] : [];
+    if (!shell) lines.push('🔄 iPhone, Android, máy tính: chỉ cần tải lại trang game.');
+    else lines.push('📱 iPhone: chạy phím tắt "Cập nhật Auto TN" → đóng hẳn Safari → mở lại game.',
+      '🤖 Android: Firefox ⋮ → Add-ons → Violentmonkey → ⚙ → ⟳, rồi tải lại trang game.',
+      '💻 Máy tính: tải lại trang game. Chỉ khi tiện ích báo "cần cài lại" thì tải zip mới ở trang Hướng dẫn.');
+    lines.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.append(li); });
+    return ul;
+  }
   fetch('VERSIONS.md', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (md) {
     var rows = md.split('\n').filter(function (l) { return /^\| \d+\.\d+\.\d+ \|/.test(l); }).map(function (l) {
-      var c = l.split('|').map(function (x) { return x.trim(); }); return { ver: c[1], date: c[2], re: c[3], note: c[5] || '' };
+      var c = l.split('|').map(function (x) { return x.trim(); }); return { ver: c[1], date: c[2], re: c[3], note: c[5] || '', min: c[6] || '' };
     });
     if (!rows.length) throw 0;
     box.textContent = '';
@@ -68,11 +81,15 @@
       var d = document.createElement('span'); d.className = 'date'; d.textContent = r.date;
       head.append(v, d);
       if (i === 0) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = 'Mới nhất'; head.append(t); }
-      var u = document.createElement('span'); u.className = 'tag ' + (r.re === 'Có' ? 'up' : 'no'); u.textContent = r.re === 'Có' ? 'iPhone: chạy lại phím tắt · Android: làm mới script' : 'Chỉ tải lại trang game';
+      // min: "Bắt buộc từ" column: a version = required, "Không" = optional, empty or "—" = unknown (no label)
+      var must = /^\d+\.\d+\.\d+$/.test(r.min), shell = must || r.re === 'Có';
+      if (must || r.min === 'Không') { var m = document.createElement('span'); m.className = 'tag ' + (must ? 'must' : 'no'); m.textContent = must ? 'Bắt buộc cập nhật' : 'Không bắt buộc'; head.append(m); }
+      var u = document.createElement('span'); u.className = 'tag ' + (shell ? 'up' : 'no'); u.textContent = shell ? 'iPhone: chạy lại phím tắt · Android: làm mới script' : 'Chỉ tải lại trang game';
       head.append(u);
       card.append(head);
       var n = document.createElement('p'); n.className = 'note'; n.textContent = r.note && r.note !== '—' ? r.note : 'Cải thiện nhỏ và sửa lỗi.';
       card.append(n);
+      if (i === 0 || must) card.append(steps(must ? r.min : '', shell));
       box.append(card);
     });
   }).catch(function () { box.innerHTML = '<p class="meta">Không đọc được danh sách phiên bản, vui lòng thử lại sau.</p>'; });
